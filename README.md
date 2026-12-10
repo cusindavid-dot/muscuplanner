@@ -1,6 +1,6 @@
 # MuscuPlanner
 
-Carnet de musculation installable sur téléphone : séances et routines, programmes sur plusieurs semaines, 139 exercices animés en 3D, minuteur de repos avec bips et vibration, effort par série et progression automatique, carte des muscles, outils de salle (disques, 1RM), autres sports (foot…), nutrition adaptative, préparations sportives (Hyrox, reprise du football, coureur, ski).
+Carnet de musculation installable sur téléphone : séances et routines, programmes sur plusieurs semaines, 149 exercices animés en 3D, minuteur de repos avec bips et vibration, effort par série et progression automatique, carte des muscles, outils de salle (disques, 1RM), autres sports (foot…), nutrition adaptative, préparations sportives (Hyrox, reprise du football, coureur, ski).
 
 **Application : https://cusindavid-dot.github.io/muscuplanner/**
 
