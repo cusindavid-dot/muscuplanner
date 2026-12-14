@@ -118,6 +118,8 @@ svg.anim{display:block}
 .tip{font-size:13px;color:var(--mut);margin:6px 0}
 .tip b{color:var(--ok);font-weight:600}
 .restc{display:inline-flex;align-items:center;gap:6px;color:var(--acc);font-size:14px;font-weight:500;margin:2px 0 6px}
+.tpr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}.mtb{display:inline-flex;align-items:center;gap:4px;min-height:0;padding:2px 0;font-size:14px}.mtb svg{width:14px;height:14px}
+.metro{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:min(440px,calc(100% - 24px));display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.45)}.metro[hidden]{display:none}.metro div{display:flex;flex-direction:column;gap:2px}.metro small{color:var(--mut);font-size:12px}.metro b{font-size:22px;color:var(--acc)}.metro span{font-size:13px;color:var(--mut)}
 .restc svg{width:16px;height:16px}
 .restc select{border:0;background:transparent;color:var(--acc);font-weight:600;font-size:14px;padding:6px 2px;cursor:pointer}
 .st{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -931,7 +933,7 @@ function vHist(){const ss=[...S.sessions.map(s=>({...s,_k:'s'})),...S.acts.map(a
  return `<header class="tt"><h1>Historique</h1></header><div class="pad"><button class="big" id="addpast" style="margin:0 0 14px">+ Ajouter une séance passée</button><div class="hist">${out}</div></div>`}
 function openHist(id){const s=S.sessions.find(x=>x.id===id);if(!s)return;const ex=s.ex||[];
  sheet(shh('Séance','',closeX(1))+`<div class="det"><h1 style="font-size:24px;margin-top:12px">${esc(s.day)}</h1><p class="mut">${dlabel(s.date)} · ${+s.min||0} min · ${fmtK(+s.vol||0)}</p>
- ${ex.map(e=>`<div class="card" style="margin-bottom:10px"><div class="exh">${th(e.id)}<button class="exn" data-ex="${esc(e.id)}">${esc(xn(e.id))}</button></div>${(e.sets||[]).map((t,i)=>`<div class="rec"><span class="mut">Série ${i+1}</span><b>${XI[e.id]&&XI[e.id].cv?cvTxt(t):`${num(t.kg)?fmt(num(t.kg),1)+' kg × ':''}${num(t.r)}${XI[e.id]&&XI[e.id].hold?' s':' reps'}`}</b></div>`).join('')}</div>`).join('')}</div>
+ ${ex.map(e=>`<div class="card" style="margin-bottom:10px"><div class="exh">${th(e.id)}<button class="exn" data-ex="${esc(e.id)}">${esc(xn(e.id))}${e.tp&&TP[e.tp]?` <small class="mut">· ${TP[e.tp][0].toLowerCase()}</small>`:''}</button></div>${(e.sets||[]).map((t,i)=>`<div class="rec"><span class="mut">Série ${i+1}</span><b>${XI[e.id]&&XI[e.id].cv?cvTxt(t):`${num(t.kg)?fmt(num(t.kg),1)+' kg × ':''}${num(t.r)}${XI[e.id]&&XI[e.id].hold?' s':' reps'}`}</b></div>`).join('')}</div>`).join('')}</div>
  <div class="acts"><button class="btn full" data-hredo="${esc(id)}">Refaire cette séance</button><button class="btn gh full" data-hsave="${esc(id)}">Enregistrer comme routine</button><button class="btn dg full" data-hdel="${esc(id)}">Supprimer</button></div>`,1)}
 
 /* ---------- onglet Profil ---------- */
@@ -968,7 +970,7 @@ function vRoutine(){return `<header class="bar"><div><button class="lnk" id="rca
 /* ---------- écran : séance en cours ---------- */
 function liveStats(){let n=0,vol=0;for(const e of cur.ex){const h=XI[e.id]&&(XI[e.id].hold||XI[e.id].dist);for(const s of e.sets)if(s.d&&!s.w){n++;if(!h)vol+=num(s.kg)*num(s.r)}}return {n,vol}}
 function updStats(){const s=liveStats();const a=$('#svol'),b=$('#sset');if(a)a.textContent=fmt(s.vol)+' kg';if(b)b.textContent=s.n}
-function exCard(e,ei){const x=XI[e.id]||{n:'Exercice supprimé',m:'abdos',eq:[]};const l=lastFor(e.id),pg=prog(e);
+function exCard(e,ei){const x=XI[e.id]||{n:'Exercice supprimé',m:'abdos',eq:[]};if(e.tp===undefined&&XI[e.id]){e.tp=sugTp(e);if(e.tp!=='n')e.tpS=1}const l=x.cv?lastFor(e.id):lastTp(e),pg=prog(e);
  const kgph=pg.kg!==''?fmt(pg.kg,1):(x.bw?'0':'');let wi=0;const sz=XI[e.id]?sens(x):[];
  const rows=e.sets.map((s,si)=>{const wk=!s.w;const idx=wk?wi++:-1;const p=wk&&l&&l.sets[idx];const prev=s.w?'échauf.':p?(x.cv?cvTxt(p):num(p.kg)?fmt(num(p.kg),1)+' × '+num(p.r):num(p.r)+(x.hold?' s':'')):'—';
   const rph=p&&num(p.r)?String(num(p.r)):String(e.reps).replace(' s','');
@@ -976,7 +978,7 @@ function exCard(e,ei){const x=XI[e.id]||{n:'Exercice supprimé',m:'abdos',eq:[]}
  return `<article class="exc"><div class="exh">${th(e.id)}<button class="exn" data-ex="${esc(e.id)}">${esc(x.n)}</button><button class="ic" data-xmenu="${ei}" aria-label="Options de l'exercice">${I.dots}</button></div>
  ${sz.length?`<p class="tip warn">Sollicite ${sz.map(z=>ZS[z].toLowerCase()).join(', ')} (zone sensible). <button class="lnk" data-xrep="${ei}" style="min-height:0;padding:0">Remplacer</button></p>`:''}
  <input class="note" data-note="${esc(e.id)}" value="${esc(noteOf(e.id))}" placeholder="Ajouter une note (réglage, prise…)" aria-label="Note sur l'exercice" maxlength="200">
- <p class="tip">${pg.tip}</p>${(x.m==='cardio'||x.cv||x.dist)&&!(cur&&cur.past)?`<button class="btn gh s full cdtb" data-cdt="${ei}">${I.timer}Minuteur cardio</button>`:''}<label class="restc">${I.timer}Repos ${restSel(e.rest,`data-rest="${ei}"`)}</label>
+ <p class="tip">${pg.tip}</p>${(x.m==='cardio'||x.cv||x.dist)&&!(cur&&cur.past)?`<button class="btn gh s full cdtb" data-cdt="${ei}">${I.timer}Minuteur cardio</button>`:''}<div class="tpr"><label class="restc">${I.timer}Repos ${restSel(e.rest,`data-rest="${ei}"`)}</label>${tpOk(x)?`<label class="restc">Tempo <select data-tp="${ei}" aria-label="Tempo de l'exercice">${Object.entries(TP).map(([k,v])=>`<option value="${k}"${(e.tp||'n')===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>${e.tp&&e.tp!=='n'&&!(cur&&cur.past)?`<button class="lnk mtb" data-metro="${ei}">${I.play}Métronome</button>`:''}`:''}</div>
  <table class="st"><thead><tr><th>Série</th><th>Précédent</th><th>${x.cv?'km':'kg'}</th><th>${x.cv?'Min':x.dist?'Dist.':x.hold?'Sec':'Reps'}</th><th><span class="sr" style="position:absolute;left:-9999px">Fait</span>✓</th></tr></thead><tbody>${rows}</tbody></table>
  <button class="addset" data-addset="${ei}">+ Ajouter une série</button></article>`}
 function vLive(){const st=liveStats();
@@ -1013,7 +1015,7 @@ function finishSheet(){const st=liveStats(),mins=cur.past?cur.past.min:Math.max(
  <div class="acts"><button class="btn full" id="fsave"${st.n?'':' disabled'}>Enregistrer la séance</button><button class="btn dg full" id="fdiscard">Supprimer sans enregistrer</button></div>`,1)}
 function saveWorkout(){
  const name=($('#fname')&&$('#fname').value.trim())||cur.name||'Séance';
- const ex=cur.ex.map(e=>({id:e.id,sets:e.sets.filter(s=>s.d&&!s.w).map(s=>({kg:num(s.kg),r:num(s.r),...(num(s.km)?{km:num(s.km)}:{}),...(s.e?{e:s.e}:{})})).filter(s=>s.r>0)})).filter(e=>e.sets.length);
+ const ex=cur.ex.map(e=>({id:e.id,...(e.tp&&e.tp!=='n'?{tp:e.tp}:{}),sets:e.sets.filter(s=>s.d&&!s.w).map(s=>({kg:num(s.kg),r:num(s.r),...(num(s.km)?{km:num(s.km)}:{}),...(s.e?{e:s.e}:{})})).filter(s=>s.r>0)})).filter(e=>e.sets.length);
  if(!ex.length){toast('Coche au moins une série.');return}
  const vol=Math.round(ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+s.kg*(XI[e.id]&&(XI[e.id].hold||XI[e.id].dist)?0:s.r),0),0));
  const P=cur.past,pd=P?(($('#fdate')&&$('#fdate').value)||P.date):null;if(P&&pd>dstr(new Date())){toast('La date ne peut pas être dans le futur.');return}
@@ -1078,7 +1080,17 @@ function playRest(sec,tones,title){stopRestAudio();if(!prefs.lock||sec<1||!(pref
  try{if(!ra){ra=new Audio();ra.preload='auto';ra.addEventListener('ended',()=>{if(rInt)rTick()})}raUrl=tones?toneWav(sec,prefs.snd?tones:[]):restWav(sec,prefs.snd);ra.src=raUrl;const pr=ra.play();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:title||'Repos · '+Math.round(sec)+' s',artist:'MuscuPlanner',album:$('#rl')?$('#rl').textContent:''});navigator.mediaSession.setActionHandler('pause',()=>{});navigator.mediaSession.setActionHandler('play',()=>{})}catch(e){}}
   if(pr&&pr.catch)pr.catch(()=>{stopRestAudio();webBeeps(sec)});return true}catch(e){stopRestAudio();return false}}
-let wbT=null,wbOff=null;
+let wbT=null,wbOff=null,metro=null;
+/* métronome de tempo : une tonalité grave à chaque seconde de descente, aiguë pour la remontée */
+function metroStop(){if(!metro)return;clearTimeout(metro.t);metro=null;const m=$('#metro');if(m)m.hidden=true;relAudio(300)}
+function metroGo(ei){metroStop();const e=cur&&cur.ex[ei];if(!e||!TPM[e.tp])return;const ph=TPM[e.tp],x=XI[e.id];let m=$('#metro');
+ if(!m){m=document.createElement('div');m.id='metro';m.className='metro';m.setAttribute('role','status');m.innerHTML='<div><small id="mex"></small><b id="mtx"></b><span id="mrep"></span></div><button class="btn s" id="mstop">Arrêter</button>';document.body.appendChild(m)}
+ m.hidden=false;$('#mex').textContent=(x?x.n:'')+' · '+TP[e.tp][0].toLowerCase();metro={pi:0,s:0,rep:1,ei,t:null};const a=prefs.snd?audio():null;
+ const tick=()=>{if(!metro)return;const [lab,dur,f]=ph[metro.pi];const left=dur-metro.s;$('#mtx').textContent=lab+(dur>1?' · '+left:'');$('#mrep').textContent='Répétition '+metro.rep;
+  if(a&&actx){try{beep(actx.currentTime+0.02,metro.s===0?f:(f<1000?440:f),metro.s===0?0.16:0.07)}catch(err){}}if(metro.s===0)buzz(metro.pi?[90]:[40]);
+  metro.s++;if(metro.s>=dur){metro.s=0;metro.pi=(metro.pi+1)%ph.length;if(metro.pi===0){metro.rep++;if(metro.rep>30){metroStop();return}}}
+  metro.t=setTimeout(tick,1000)};tick()}
+
 function cancelBeeps(){clearTimeout(wbT);wbT=null;osc.forEach(o=>{try{o.stop()}catch(e){}});osc=[];stopRestAudio()}
 /* le son n'est ouvert que pour les bips, puis relâché : la musique (Spotify…) n'est interrompue qu'un instant, au pire */
 function relAudio(after){clearTimeout(wbOff);wbOff=setTimeout(()=>{if(actx&&!osc.length&&actx.state==='running')actx.suspend().catch(()=>{})},after)}
@@ -1087,7 +1099,7 @@ function webBeeps(sec){if(!prefs.snd)return;if(sec>4){wbT=setTimeout(()=>{wbT=nu
 function buzz(p){if(!prefs.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let wl=null;async function wake(){try{const fp=document.featurePolicy||document.permissionsPolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('screen-wake-lock'))return;if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener&&wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
 function nextSet(ei,si){if(!cur)return null;for(let i=ei;i<cur.ex.length;i++){const ss=cur.ex[i].sets;for(let j=i===ei?si+1:0;j<ss.length;j++)if(!ss[j].d)return {ei:i,si:j}}for(let i=0;i<cur.ex.length;i++){const j=cur.ex[i].sets.findIndex(s=>!s.d);if(j>=0)return {ei:i,si:j}}return null}
-function timer(sec,mode,ctx){if(cur&&cur.past&&mode==='rest')return;ivUI(false);rMode=mode;rCtx=ctx||null;rDur=sec;rEnd=Date.now()+sec*1000;$('#alarm').hidden=true;
+function timer(sec,mode,ctx){if(mode==='rest')metroStop();if(cur&&cur.past&&mode==='rest')return;ivUI(false);rMode=mode;rCtx=ctx||null;rDur=sec;rEnd=Date.now()+sec*1000;$('#alarm').hidden=true;
  const b=$('#rest');b.classList.add('on');b.classList.toggle('work',mode==='work');
  const x=ctx&&cur&&cur.ex[ctx.ei]&&XI[cur.ex[ctx.ei].id];$('#rl').textContent=mode==='work'?'Effort en cours':'Repos'+(x?' · '+x.n:'');
  schedBeeps(sec);wake();clearInterval(rInt);rInt=setInterval(rTick,250);rTick()}
@@ -1220,6 +1232,8 @@ document.addEventListener('click',e=>{
  if(t.id==='advsave'){const pf=prof();bd={id:null,name:ZONES[pf.zone][0]+' · '+gName(pf),ex:advise(pf,seed,mod).map(({id,sets,reps,rest})=>({id,sets,reps,rest}))};closeSheet(1);scr='routine';show();scrollTo(0,0);return}
  /* minuteur */
  if(t.id==='psnd'){prefs.snd=!prefs.snd;savePrefs();t.setAttribute('aria-pressed',prefs.snd);if(!prefs.snd)cancelBeeps();return}
+ if(d.metro!==undefined){metro&&metro.ei===+d.metro?metroStop():metroGo(+d.metro);return}
+ if(t.id==='mstop'){metroStop();return}
  if(t.id==='plock'){prefs.lock=!prefs.lock;savePrefs();t.setAttribute('aria-pressed',prefs.lock);toast(prefs.lock?'Bips actifs même écran verrouillé. Attention : ta musique sera mise en pause pendant les repos.':'Ta musique n\'est plus coupée. Garde l\'écran allumé pour entendre les bips.');return}
  if(t.id==='pnot'){if(notifOn()){prefs.notif=false;savePrefs();t.setAttribute('aria-pressed',false);return}
   Notification.requestPermission().then(p=>{prefs.notif=p==='granted';savePrefs();t.setAttribute('aria-pressed',prefs.notif);toast(p==='granted'?'Notifications activées : ta montre vibrera à la fin du repos.':'Notifications refusées. Autorise-les dans les réglages du site (cadenas à côté de l\'adresse, ou réglages de l\'application).')});return}
@@ -1272,6 +1286,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(t.id==='fm'){F.m=t.value;refreshList();return}
  if(t.id==='feq'){F.eq=t.value;refreshList();return}
  if(d.rest!==undefined&&cur){cur.ex[+d.rest].rest=+t.value;saveDraft();return}
+ if(d.tp!==undefined&&cur){const e=cur.ex[+d.tp];e.tp=t.value;delete e.tpS;saveDraft();metroStop();show();return}
  if(d.brest!==undefined&&bd){bd.ex[+d.brest].rest=+t.value;const s=$('#rest-est');if(s)s.textContent=estMin(bd.ex);return}});
 document.addEventListener('submit',e=>{if(e.target.id!=='xf')return;e.preventDefault();const f=new FormData(e.target);
  const n=String(f.get('n')||'').trim();if(!n)return;
@@ -1293,12 +1308,22 @@ const sens=(x,pf)=>{const p=(pf||prof()).pain||[];return joints4(x).filter(z=>p.
 const today=()=>dstr(new Date());
 const r25=(v,st=2.5)=>Math.max(0,Math.round(v/st)*st);
 function e1(kg,r){return kg?kg*(1+r/30):0}
-function histFor(id){return [...S.sessions].sort((a,b)=>(a.ts||0)-(b.ts||0)).map(s=>{const e=(s.ex||[]).find(e=>e.id===id);return e?{date:s.date,best:Math.max(0,...(e.sets||[]).map(t=>e1(num(t.kg),num(t.r))))}:null}).filter(Boolean)}
+/* tempo : normal, descente lente (excentrique), négatives, montée explosive (concentrique) */
+const TP={n:['Normal','',1],lent:['Descente lente','descends en 3 à 4 secondes, remonte en 1 seconde',.9],neg:['Négatives','descends seul en 5 secondes, remonte avec aide (partenaire, élastique, petit saut)',1.1],expl:['Montée explosive','descente contrôlée en 2 secondes, remontée la plus rapide possible',.85]};
+const TPM={lent:[['Descends',4,520],['Pousse',1,1180]],neg:[['Descends',5,520],['Remonte avec aide',2,1180]],expl:[['Descends',2,520],['Explose !',1,1320]]};
+const tpOk=x=>x&&!x.hold&&!x.cv&&!x.dist&&x.m!=='cardio';
+function lastTp(e){const tp=e.tp||'n';for(const s of sorted()){const q=(s.ex||[]).find(z=>z.id===e.id&&(z.tp||'n')===tp);if(q&&q.sets&&q.sets.length)return {date:s.date,sets:q.sets,k:1}}
+ if(tp==='n')return null;for(const s of sorted()){const q=(s.ex||[]).find(z=>z.id===e.id&&(z.tp||'n')==='n');if(q&&q.sets&&q.sets.length)return {date:s.date,sets:q.sets,k:TP[tp][2]}}return null}
+function sugTp(e){const x=XI[e.id];if(!tpOk(x))return 'n';const pf=prof();
+ if((x.p==='pullup'||x.p==='dips')&&x.bw){const l=lastTp({id:e.id,tp:'n'}),best=l?Math.max(0,...l.sets.map(s=>num(s.r))):null;if((l&&best<3)||(!l&&pf.lvl==='deb'))return 'neg'}
+ if((pf.pain||[]).some(z=>JP[z]&&JP[z].includes(x.p)))return 'lent';return 'n'}
+function histFor(id){return [...S.sessions].sort((a,b)=>(a.ts||0)-(b.ts||0)).map(s=>{const e=(s.ex||[]).find(e=>e.id===id&&(e.tp||'n')==='n');return e?{date:s.date,best:Math.max(0,...(e.sets||[]).map(t=>e1(num(t.kg),num(t.r))))}:null}).filter(Boolean)}
 function stalled(id){const h=histFor(id).filter(v=>v.best>0);if(h.length<4)return false;const last=h.slice(-3),before=h.slice(0,-3);return Math.max(...last.map(v=>v.best))<=Math.max(...before.map(v=>v.best))*1.005}
 /* progression : charge conseillée + conseil, en tenant compte de l'effort noté */
-function prog(e){const x=XI[e.id]||{},l=lastFor(e.id),[lo,hi]=parseR(e.reps);
+function prog(e){const x=XI[e.id]||{},l=x.cv?lastFor(e.id):lastTp(e),[lo,hi]=parseR(e.reps);
  if(x.cv){const g=`Objectif : ${esc(e.reps)}${/[a-z]/i.test(String(e.reps))?'':' min'}`;if(!l)return {kg:'',tip:g+' · touche ▶ pour lancer le minuteur'};const tot=l.sets.reduce((a,s)=>a+num(s.r),0);return {kg:'',tip:g+` · dernière fois ${fmt(tot,1)} min : ajoute 1 à 2 minutes ou un peu d'intensité`}}const goal=`Objectif : ${esc(e.reps)}${x.hold||x.dist||/[a-z]/i.test(String(e.reps).replace(/–/g,''))?'':' répétitions'}`;
- if(!l)return {kg:'',tip:goal+(x.bw?'':' · choisis une charge qui laisse 2 répétitions en réserve')};
+ const tq=e.tp&&e.tp!=='n'&&TP[e.tp]?` · <b>${TP[e.tp][0]}</b> : ${TP[e.tp][1]}${e.tpS?' (suggéré pour toi'+(e.tp==='neg'?' : idéal pour progresser vers les premières répétitions complètes)':' : plus doux pour les tendons sensibles)'):''}`:'';
+ if(!l)return {kg:'',tip:goal+tq+(x.bw?'':' · choisis une charge qui laisse 2 répétitions en réserve')};
  const ss=l.sets,top=Math.max(0,...ss.map(s=>num(s.kg))),hit=ss.every(s=>num(s.r)>=hi),nx=ss.filter(s=>s.e==='x').length,allF=ss.length&&ss.every(s=>s.e==='f');
  const inc=['squat','hinge','deadlift','legpress','lunge','bridge','swing','bulg','hipthrust'].includes(x.p)?5:2.5;let kg=top||'',t;
  if(hit&&!nx){t=top?`<b>objectif atteint la dernière fois : +${fmt(inc,1)} kg</b>`:'<b>objectif atteint : ajoute 1 à 2 répétitions</b>';if(top)kg=top+inc}
@@ -1308,7 +1333,8 @@ function prog(e){const x=XI[e.id]||{},l=lastFor(e.id),[lo,hi]=parseR(e.reps);
  else t='garde la charge et ajoute des répétitions';
  if(stalled(e.id))t+=' · <b class="warn">stagnation depuis 3 séances : change de variante ou fais une semaine allégée</b>';
  if(cur&&cur.adj&&kg!==''&&+kg)kg=r25(+kg*cur.adj.k,.5);
- return {kg,tip:goal+' · '+t}}
+ if(l&&l.k!==1&&kg!==''&&+kg){kg=r25(+kg*l.k);t=`première fois en ${TP[e.tp][0].toLowerCase()} : charge ${l.k<1?'baissée':'augmentée'} de ${Math.round(Math.abs(1-l.k)*100)} % par rapport au tempo normal`}
+ return {kg,tip:goal+tq+' · '+t}}
 /* allègement : bilan avant séance ou semaine de décharge */
 const deloadOn=()=>{const u=prof().deloadUntil;return u&&u>=today()};
 let pendR=null,RQ={s:-1,c:-1,e:-1};
@@ -1639,7 +1665,7 @@ function obFinish(startProg,other){const o=OB;saveProfile({...prof(),goal:o.goal
  if(startProg){const P=PROGS.find(p=>p.id===suggestProg(o));saveProfile({...prof(),prog:buildProg(P)})}
  lsSet('serie.onb',1);OB=null;scr=null;tab='seance';show();scrollTo(0,0);if(other)sheet(progsHTML(),1);else if(startProg)toast('Programme prêt : ta première séance t\'attend')}
 /* courbe de progression par exercice */
-function exSeries(id){const x=XI[id]||{};const out=[];for(const s of [...S.sessions].sort((a,b)=>(a.ts||0)-(b.ts||0))){const e=(s.ex||[]).find(e=>e.id===id);if(!e||!(e.sets||[]).length)continue;
+function exSeries(id){const x=XI[id]||{};const out=[];for(const s of [...S.sessions].sort((a,b)=>(a.ts||0)-(b.ts||0))){const e=(s.ex||[]).find(e=>e.id===id&&e.tp!=='neg');if(!e||!(e.sets||[]).length)continue;
  let best=null;for(const t of e.sets){const kg=num(t.kg),r=num(t.r);const v=kg?e1(kg,r):r;if(!best||v>best.v)best={v,kg,r}}out.push({date:s.date,...best,sets:e.sets})}
  const kgMode=out.some(p=>p.kg>0);return {pts:kgMode?out.filter(p=>p.kg>0):out,kgMode,hold:x.hold,cv:x.cv}}
 function exChart(id){const {pts,kgMode,hold,cv}=exSeries(id);if(!pts.length)return '';
