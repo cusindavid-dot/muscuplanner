@@ -1049,17 +1049,17 @@ function setHTML(){const pf=prof();return shh('Objectif, matériel et préféren
  <div class="sec"><h3>Tes préférences</h3><p class="mut sm" style="margin-top:0">La séance conseillée choisit d'abord ce que tu aimes et laisse de côté ce que tu évites (sauf s'il n'y a pas d'autre choix).</p>
  ${Object.entries(STY).map(([k,[n,d]])=>{const v=+((pf.likes||{})[k]||0);return `<div class="pref"><span><b>${n}</b><small>${d}</small></span><div class="seg3" role="group" aria-label="${n}">${[[-1,'J\'évite'],[0,'Neutre'],[1,'J\'aime']].map(([val,l])=>`<button data-like="${k}" data-v="${val}" aria-pressed="${v===val}">${l}</button>`).join('')}</div></div>`}).join('')}</div><div style="height:16px"></div>`}
 function tsetHTML(){return shh('Minuteur de repos','',closeX(2))+`<div class="sec"><p class="mut sm" style="margin-top:0">À la fin du repos : 3 bips de compte à rebours, un signal, une vibration et un écran « C'est reparti ».</p>
- <div class="chips"><button class="chip" id="psnd" aria-pressed="${prefs.snd}">Bips sonores</button><button class="chip" id="pvib" aria-pressed="${prefs.vib}">Vibration</button>${canNotif()?`<button class="chip" id="pnot" aria-pressed="${notifOn()}">Notification (montre)</button>`:''}</div>${canNotif()?'<p class="mut sm">Notification : à la fin du repos, le téléphone envoie une notification, et ta montre connectée (Wear OS, Galaxy Watch…) vibre au poignet. Garde MuscuPlanner ouverte pendant la séance : écran allumé, ou verrouillé depuis peu.</p>':''}
+ <div class="chips"><button class="chip" id="psnd" aria-pressed="${prefs.snd}">Bips sonores</button><button class="chip" id="pvib" aria-pressed="${prefs.vib}">Vibration</button><button class="chip" id="plock" aria-pressed="${!!prefs.lock}">Bips écran verrouillé</button>${canNotif()?`<button class="chip" id="pnot" aria-pressed="${notifOn()}">Notification (montre)</button>`:''}</div><p class="mut sm">Bips écran verrouillé : les bips sonnent même téléphone verrouillé, mais ta musique (Spotify…) est mise en pause pendant chaque repos. Désactivé, la musique continue : garde l'écran allumé, l'application l'empêche de s'éteindre.</p>${canNotif()?'<p class="mut sm">Notification : à la fin du repos, le téléphone envoie une notification, et ta montre connectée (Wear OS, Galaxy Watch…) vibre au poignet. Garde MuscuPlanner ouverte pendant la séance : écran allumé, ou verrouillé depuis peu.</p>':''}
  <p class="mut sm">Garde l'écran allumé pendant la séance : téléphone verrouillé, le navigateur peut couper le son. Les iPhone ne permettent pas la vibration depuis une page web.</p></div>
  <div class="acts"><button class="btn gh full" id="ptest">Tester les bips et la vibration</button></div>`}
 const setPf=ch=>{saveProfile({...prof(),...ch});mod={sw:{},rm:[]};if(!$('#sheet2').hidden&&$('#sbox2 [data-eq]'))refreshSheet(setHTML(),2);if(sheetKind==='adv')refreshSheet(advHTML(),1)};
 
 /* ---------- minuteur ---------- */
 let rEnd=0,rDur=0,rInt=null,rMode='rest',rCtx=null;
-const prefs={snd:true,vib:true,...ls('serie.prefs',{})};
+const prefs={snd:true,vib:true,lock:false,...ls('serie.prefs',{})};
 const savePrefs=()=>lsSet('serie.prefs',prefs);
 let actx=null,osc=[];
-function audio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{})}catch(e){actx=null}return actx}
+function audio(){try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient'}catch(e){}try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{})}catch(e){actx=null}return actx}
 function beep(t,f,d){const a=actx;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.45,t+0.01);g.gain.setValueAtTime(0.45,t+d-0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+0.05);osc.push(o)}
 /* Le repos est joué comme un fichier audio (silence puis bips) : le téléphone continue de le lire écran verrouillé, comme de la musique. */
 let ra=null,raUrl=null;
@@ -1074,13 +1074,16 @@ function toneWav(sec,tones){const lo=sec>240,R=lo?4000:8000,B=lo?1:2,n=Math.ceil
  if(lo){for(let i=1;i<n;i+=400)if(v.getUint8(44+i)===128)v.setUint8(44+i,129)}else for(let i=1;i<n;i+=400)if(!v.getInt16(44+i*2,true))v.setInt16(44+i*2,1,true);
  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
 function stopRestAudio(){if(ra){try{ra.pause()}catch(e){}ra.removeAttribute('src');try{ra.load()}catch(e){}}if(raUrl){URL.revokeObjectURL(raUrl);raUrl=null}}
-function playRest(sec,tones,title){stopRestAudio();if(sec<1||!(prefs.snd||(typeof notifOn==='function'&&notifOn())))return false;
+function playRest(sec,tones,title){stopRestAudio();if(!prefs.lock||sec<1||!(prefs.snd||(typeof notifOn==='function'&&notifOn())))return false;
  try{if(!ra){ra=new Audio();ra.preload='auto';ra.addEventListener('ended',()=>{if(rInt)rTick()})}raUrl=tones?toneWav(sec,prefs.snd?tones:[]):restWav(sec,prefs.snd);ra.src=raUrl;const pr=ra.play();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:title||'Repos · '+Math.round(sec)+' s',artist:'MuscuPlanner',album:$('#rl')?$('#rl').textContent:''});navigator.mediaSession.setActionHandler('pause',()=>{});navigator.mediaSession.setActionHandler('play',()=>{})}catch(e){}}
   if(pr&&pr.catch)pr.catch(()=>{stopRestAudio();webBeeps(sec)});return true}catch(e){stopRestAudio();return false}}
-function cancelBeeps(){osc.forEach(o=>{try{o.stop()}catch(e){}});osc=[];stopRestAudio()}
-function schedBeeps(sec){cancelBeeps();if(sec>=2&&playRest(sec))return;webBeeps(sec)}
-function webBeeps(sec){if(!prefs.snd||!audio())return;const t0=actx.currentTime;[3,2,1].forEach(k=>{if(sec-k>0.3)beep(t0+sec-k,880,0.12)});beep(t0+sec,1320,0.35);beep(t0+sec+0.45,1320,0.6)}
+let wbT=null,wbOff=null;
+function cancelBeeps(){clearTimeout(wbT);wbT=null;osc.forEach(o=>{try{o.stop()}catch(e){}});osc=[];stopRestAudio()}
+/* le son n'est ouvert que pour les bips, puis relâché : la musique (Spotify…) n'est interrompue qu'un instant, au pire */
+function relAudio(after){clearTimeout(wbOff);wbOff=setTimeout(()=>{if(actx&&!osc.length&&actx.state==='running')actx.suspend().catch(()=>{})},after)}
+function schedBeeps(sec){cancelBeeps();if(sec>=2&&playRest(sec))return;if(prefs.snd&&sec>4&&audio())relAudio(400);webBeeps(sec)}
+function webBeeps(sec){if(!prefs.snd)return;if(sec>4){wbT=setTimeout(()=>{wbT=null;webBeeps(3.4)},(sec-3.4)*1000);return}if(!audio())return;const t0=actx.currentTime;[3,2,1].forEach(k=>{if(sec-k>0.3)beep(t0+sec-k,880,0.12)});beep(t0+sec,1320,0.35);beep(t0+sec+0.45,1320,0.6);setTimeout(()=>{osc=[]},(sec+1.2)*1000);relAudio((sec+1.5)*1000)}
 function buzz(p){if(!prefs.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let wl=null;async function wake(){try{const fp=document.featurePolicy||document.permissionsPolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('screen-wake-lock'))return;if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener&&wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
 function nextSet(ei,si){if(!cur)return null;for(let i=ei;i<cur.ex.length;i++){const ss=cur.ex[i].sets;for(let j=i===ei?si+1:0;j<ss.length;j++)if(!ss[j].d)return {ei:i,si:j}}for(let i=0;i<cur.ex.length;i++){const j=cur.ex[i].sets.findIndex(s=>!s.d);if(j>=0)return {ei:i,si:j}}return null}
@@ -1217,6 +1220,7 @@ document.addEventListener('click',e=>{
  if(t.id==='advsave'){const pf=prof();bd={id:null,name:ZONES[pf.zone][0]+' · '+gName(pf),ex:advise(pf,seed,mod).map(({id,sets,reps,rest})=>({id,sets,reps,rest}))};closeSheet(1);scr='routine';show();scrollTo(0,0);return}
  /* minuteur */
  if(t.id==='psnd'){prefs.snd=!prefs.snd;savePrefs();t.setAttribute('aria-pressed',prefs.snd);if(!prefs.snd)cancelBeeps();return}
+ if(t.id==='plock'){prefs.lock=!prefs.lock;savePrefs();t.setAttribute('aria-pressed',prefs.lock);toast(prefs.lock?'Bips actifs même écran verrouillé. Attention : ta musique sera mise en pause pendant les repos.':'Ta musique n\'est plus coupée. Garde l\'écran allumé pour entendre les bips.');return}
  if(t.id==='pnot'){if(notifOn()){prefs.notif=false;savePrefs();t.setAttribute('aria-pressed',false);return}
   Notification.requestPermission().then(p=>{prefs.notif=p==='granted';savePrefs();t.setAttribute('aria-pressed',prefs.notif);toast(p==='granted'?'Notifications activées : ta montre vibrera à la fin du repos.':'Notifications refusées. Autorise-les dans les réglages du site (cadenas à côté de l\'adresse, ou réglages de l\'application).')});return}
  if(t.id==='pvib'){prefs.vib=!prefs.vib;savePrefs();t.setAttribute('aria-pressed',prefs.vib);return}
