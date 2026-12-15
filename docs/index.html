@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MuscuPlanner</title>
 <meta name="claude:search" content="MuscuPlanner, application de musculation sur le modèle de Hevy : séances, routines et programmes sur plusieurs semaines, exercices illustrés en 3D simple, minuteur de repos avec bips. Carte des muscles travaillés, outils de salle (disques, 1RM), bilan de forme avant séance, coach à qui on pose des questions, mode binôme en direct, et nutrition adaptative avec pesée, cible de calories et de protéines et estimation des repas par description ou photo.">
-<meta name="theme-color" content="#17181b">
+<meta name="theme-color" content="#161619">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <style>
 /* VOICE: calme, efficace, comme un carnet qu'on tient entre deux séries.
    IDEA: une application de suivi type Hevy : trois onglets, la séance au centre, le répertoire qui s'ouvre quand on ajoute un exercice.
@@ -245,6 +245,71 @@ details summary{cursor:pointer;min-height:32px}
 @keyframes pulse{to{filter:brightness(1.18)}}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-160%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;transition:transform .25s;font-weight:500;font-size:15px;max-width:90vw}
 .toast.on{transform:translate(-50%,0)}
+</style><style>
+/* DIRECTION « fonte et magnésie » : anthracite réchauffé au grain de sol caoutchouc, texte craie,
+   orange en deux tons (braise, rouille), moletage de barre sur les commandes principales,
+   chiffres étroits et gras comme les numéros peints sur les disques. Archivo pour tout, largeurs variées. */
+:root{--bg:#161619;--card:#212126;--card2:#2c2c32;--ink:#efebe4;--mut:#9f9a92;--line:#2e2e34;--acc:#f2661d;--acc2:#c44a15;--acct:#ff9b5e;--accs:#35210f;--ok:#3fbf7f;--oks:#15301f;--far:#55565c;
+ --knurl:repeating-linear-gradient(45deg,rgb(255 255 255/.075) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,rgb(0 0 0/.09) 0 1px,transparent 1px 5px);
+ --cond:'Archivo',system-ui,sans-serif}
+body{font-family:'Archivo',system-ui,-apple-system,sans-serif;font-stretch:100%;background:radial-gradient(130% 55% at 50% -12%,rgb(242 102 29/.09),transparent 62%) fixed,var(--bg)}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+#app{position:relative;z-index:1}
+h1,.wname,.sh h2,.rest .t,.tile b,.stats b,.ring b,.metro b,.alarm b,.st input,.st .n,.sn,.cdsum b{font-stretch:78%;font-feature-settings:'tnum'}
+h1{font-weight:800;font-size:31px;letter-spacing:-.005em}
+.sh h2{font-weight:750;font-size:21px}
+.wname{font-weight:800;font-size:27px}
+.bar h1,.shh h2{font-stretch:88%;font-weight:700;font-size:18px}
+/* surfaces : légère courbe de lumière et arête claire, comme un métal brossé */
+.card,.exc,.menu,.tile,.err,.rest,.metro{background:linear-gradient(180deg,#25252b,#1f1f24);border:1px solid rgb(255 255 255/.045);box-shadow:inset 0 1px 0 rgb(255 255 255/.035)}
+.exc{border-radius:18px}
+.card{border-radius:16px}
+.sbox,.shh,.shf{background:#19191d}
+.sbox{border-top:1px solid rgb(255 255 255/.06)}
+/* moletage : commandes principales */
+.btn,.big,.live-bn{background:var(--knurl),linear-gradient(180deg,#f47a36,var(--acc) 45%,var(--acc2));box-shadow:inset 0 1px 0 rgb(255 255 255/.28),inset 0 -2px 0 rgb(0 0 0/.2),0 8px 20px -10px rgb(242 102 29/.75);text-shadow:0 1px 0 rgb(0 0 0/.18);font-weight:700;letter-spacing:.005em}
+.big{border-radius:16px;font-stretch:90%;font-size:18px}
+.btn:active,.big:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgb(255 255 255/.2),inset 0 -1px 0 rgb(0 0 0/.2)}
+.btn.gh{background:linear-gradient(180deg,#323238,#2a2a30);box-shadow:inset 0 1px 0 rgb(255 255 255/.05);text-shadow:none;border:1px solid rgb(255 255 255/.05)}
+.btn.dg{background:transparent;box-shadow:none;text-shadow:none}
+.chip{background:#2a2a30;border:1px solid rgb(255 255 255/.05)}
+.chip[aria-pressed=true]{background:var(--knurl),linear-gradient(180deg,#f47a36,var(--acc2));border-color:transparent;box-shadow:inset 0 1px 0 rgb(255 255 255/.25)}
+.lnk,.restc,.restc select,.tag.a,.acc{color:var(--acct)}
+.exn{color:var(--acct);font-stretch:90%;font-weight:700;font-size:18px}
+/* tableau des séries */
+.st th{text-transform:none;font-weight:500;font-size:12px;letter-spacing:0}
+.st input{background:#17171b;box-shadow:inset 0 1px 2px rgb(0 0 0/.45),0 1px 0 rgb(255 255 255/.04);font-size:18px;font-weight:700}
+.st tr.done td{background:linear-gradient(90deg,rgb(63 191 127/.2),rgb(63 191 127/.07))}
+.st tr.done input{box-shadow:none}
+.ck{background:#17171b;box-shadow:inset 0 1px 2px rgb(0 0 0/.45)}
+.ck.on{background:linear-gradient(180deg,#4fd08f,#2f9e66);box-shadow:inset 0 1px 0 rgb(255 255 255/.25)}
+.addset{background:transparent;border:1px dashed #3a3a41;color:var(--mut)}
+/* vignettes d'exercices : figure sous un spot */
+.th,.cta .fig2{background:radial-gradient(circle at 50% 30%,#34343b,#1b1b1f 75%);border:1px solid rgb(255 255 255/.05)}
+/* barre d'onglets */
+.tabs{background:color-mix(in srgb,#19191d 94%,transparent)}
+.tab{position:relative}
+.tab[aria-current=page]{color:var(--acct)}
+.tab[aria-current=page]::before{content:'';position:absolute;top:0;left:50%;width:30px;height:3px;margin-left:-15px;border-radius:0 0 3px 3px;background:var(--acc)}
+/* minuteur de repos : gros chiffres, barre striée */
+.rest .t{font-size:38px;font-weight:800;min-width:auto;line-height:1}
+.rest .r1{flex-wrap:wrap;row-gap:4px}.rest .lbl{order:-1;flex:1 0 100%;min-width:0;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rest .lbl .sub{white-space:nowrap}.rest .t{margin-right:auto}
+.rest .bar2{height:7px;background:#17171b}
+.rest .bar2 i{background:var(--knurl),linear-gradient(90deg,var(--acc2),var(--acc))}
+.metro{border-color:rgb(242 102 29/.5)}
+.metro b{font-weight:800;font-size:26px;color:var(--acct)}
+.tile b{font-size:28px;font-weight:800}
+.stats b{font-size:20px;font-weight:800}
+.ring b{font-size:26px;font-weight:800}
+.col i{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 45%,#2c2c32),#2c2c32)}
+.col.cur i{background:var(--knurl),linear-gradient(180deg,var(--acc),var(--acc2))}
+.wkbar i.ok,.wkbar i.cur::after,.obd i.on{background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.week .gy{background:linear-gradient(180deg,var(--acc),var(--acc2))}
+.srch,.sel2 select,.fx input,.fx select,.fx textarea,.cin textarea,.nri input,.rgrid input,.rgrid select{background:#17171b;box-shadow:inset 0 1px 2px rgb(0 0 0/.45);border:1px solid rgb(255 255 255/.04)}
+.adjb{background:linear-gradient(90deg,rgb(242 102 29/.16),rgb(242 102 29/.05));border-left:3px solid var(--acc)}
+.det .big-fig{background:radial-gradient(circle at 50% 32%,#36363d,#18181c 72%);border:1px solid rgb(255 255 255/.05)}
+.hl{stroke:#f2661d}.bn,.hd{stroke:#efebe4}.hd{fill:#efebe4}
+.ph{font-family:'Archivo',sans-serif;font-stretch:75%;font-weight:800}
 </style>
 <nav class="tabs" id="tabs" aria-label="Onglets"><div>
  <button class="tab" data-tab="seance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Séance</button>
