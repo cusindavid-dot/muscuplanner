@@ -284,6 +284,8 @@ h1{font-size:28px}.wname{font-size:22px;-webkit-text-fill-color:transparent}
 /* boutons crème brillants */
 .btn,.big,.live-bn,.chip[aria-pressed=true],.seg3 button[aria-pressed=true]{background:var(--cream);color:#4a1206;border:0;box-shadow:inset 0 -2px 4px rgba(154,42,12,.25),0 8px 18px -10px rgba(0,0,0,.85);text-shadow:none;font-weight:700}
 .btn{border-radius:14px}.big{border-radius:18px;font-family:"Exo 2",sans-serif;font-size:17px}
+/* boutons d'action : braise brillante, texte blanc ; le crème reste pour les choix sélectionnés et l'onglet actif */
+.btn:not(.gh):not(.dg),.big,.live-bn{background:radial-gradient(120% 90% at 50% -20%,rgba(255,255,255,.35),transparent 55%),linear-gradient(180deg,#fb8a3c,#ea580c 55%,#c2410c);color:#fff;text-shadow:0 1px 1px rgba(80,20,0,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 4px rgba(90,20,0,.35),0 10px 22px -10px rgba(234,88,12,.8)}
 .btn.gh,.chip,.addset,.stp button,.ic:hover{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .btn.dg{background:transparent;box-shadow:none;color:var(--dng)}
 .addset{border-style:dashed;color:var(--mut)}
