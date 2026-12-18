@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
+<!-- MuscuPlanner est modifié par deux personnes, chacune avec Claude. À CHAQUE MODIFICATION de cette page : ajouter une entrée en tête du tableau NEWS (chercher « quoi de neuf ») : {v:'aaaa-mm-jj'+lettre, d:'jj mois', t:'titre court', p:['ce qui change']}, avec v plus grand que la précédente, et qui a demandé le changement dans by. L'autre personne voit ainsi « Nouveau » à l'ouverture. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1126,7 +1127,7 @@ function vProfil(){const ss=sorted(),m0=monday(new Date()),weeks=[];
  <div class="sh"><h2>Records</h2><span class="mut sm">1RM estimé</span></div>
  <div class="card">${recs.length?recs.map(r=>`<div class="rec"><span>${esc(xn(r.id))}<br><small class="mut">${fmt(r.kg,1)} kg × ${r.r}</small></span><b>${fmt(r.e1,1)} kg</b></div>`).join(''):'<p class="mut sm" style="margin:0">Tes meilleures séries apparaîtront ici après tes premières séances.</p>'}</div>
  <div class="sh"><h2>Réglages</h2></div>
- <div class="menu">${canInstall()?`<button class="mi" id="install"><span>Installer l'application</span><small>écran d'accueil</small>${I.chev}</button>`:''}<button class="mi" id="newsmenu"><span>Quoi de neuf</span><small>${newsUnseen().length?'nouveau':NEWS[0].d}</small>${I.chev}</button><button class="mi" id="mydata"><span>Mes données</span><small>export, import</small>${I.chev}</button><button class="mi" id="actsset"><span>Mes autres sports</span><small>${acts().length?acts().map(spN).join(', '):'foot, course…'}</small>${I.chev}</button><button class="mi" id="tools"><span>Outils de salle</span><small>disques, 1RM</small>${I.chev}</button><button class="mi" id="golib"><span>Exercices</span><small>${EX.length}</small>${I.chev}</button><button class="mi" id="settings"><span>Objectif, matériel et préférences</span>${I.chev}</button><button class="mi" id="tset"><span>Minuteur : sons et vibration</span>${I.chev}</button></div>
+ <div class="menu">${canInstall()?`<button class="mi" id="install"><span>Installer l'application</span><small>écran d'accueil</small>${I.chev}</button>`:''}<button class="mi" id="newsmenu"><span>Quoi de neuf</span><small>${newsUnseen().length||codeChanged()?'nouveau':NEWS[0].d}</small>${I.chev}</button><button class="mi" id="mydata"><span>Mes données</span><small>export, import</small>${I.chev}</button><button class="mi" id="actsset"><span>Mes autres sports</span><small>${acts().length?acts().map(spN).join(', '):'foot, course…'}</small>${I.chev}</button><button class="mi" id="tools"><span>Outils de salle</span><small>disques, 1RM</small>${I.chev}</button><button class="mi" id="golib"><span>Exercices</span><small>${EX.length}</small>${I.chev}</button><button class="mi" id="settings"><span>Objectif, matériel et préférences</span>${I.chev}</button><button class="mi" id="tset"><span>Minuteur : sons et vibration</span>${I.chev}</button></div>
  <p class="mut sm" id="sync" style="margin:14px 4px">${esc(syncTxt)}</p></div>`}
 
 /* ---------- écran : répertoire ---------- */
@@ -2037,20 +2038,26 @@ function sumPush(db){try{const st=progState(),td=today(),m0=dstr(monday(new Date
 
 /* ---------- quoi de neuf : À CHAQUE MODIFICATION DE L'APPLICATION, AJOUTER UNE ENTRÉE EN TÊTE (v croissant, aaaa-mm-jj + lettre) ---------- */
 const NEWS=[
+ {v:'2026-12-18d',d:'18 déc.',t:'« Quoi de neuf » même sans note',p:['Si l\'application a été modifiée sans note de changement, un message « L\'application a été modifiée » s\'affiche quand même.','Chaque note peut indiquer qui a demandé le changement.']},
  {v:'2026-12-18c',d:'18 déc.',t:'Coach à jour et « Quoi de neuf »',p:['Le coach relit tes séances à chaque question, y compris la séance en cours et toutes les séries.','Ce message s\'affiche quand l\'application change, pour savoir ce que l\'autre a modifié.']},
  {v:'2026-12-18b',d:'18 déc.',t:'Carte d\'athlète : force estimée',p:['Squat, couché et soulevé de terre estimés depuis des exercices proches (≈) si tu ne fais pas ces mouvements.','La barre au front et les extensions ne comptent plus comme du couché.']},
  {v:'2026-12-18a',d:'18 déc.',t:'Nouveaux exercices et correctif téléphone',p:['T-Row Bar (appui poitrine), rotation du buste à la machine, bûcheron à la poulie, Pallof press.','Version dans Claude allégée sur téléphone : affichage et touchers corrigés dans la liste d\'exercices.']},
  {v:'2026-12-17',d:'17 déc.',t:'Nouveau design et Hyrox 12 semaines',p:['Design « braise de nuit » repris du tableau de bord.','Programme Hyrox 12 semaines, différent chaque semaine, avec les charges en % de ton max.']},
  {v:'2026-12-14',d:'14 déc.',t:'Tempo et son',p:['Tempo par exercice (descente lente, négatives, explosive) avec métronome.','Les bips ne coupent plus la musique.']}];
 const newsSeen=()=>ls('serie.news',null);
+/* empreinte de la page : détecte une modification même quand personne n'a ajouté de note dans NEWS */
+const CODEH=(()=>{try{const t=[...document.querySelectorAll('script,style')].map(x=>x.textContent).join('\n');let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+'-'+t.length.toString(36)}catch(e){return ''}})();
+const codeSeen=()=>ls('serie.codeh',null);
+if(CODEH&&!codeSeen())lsSet('serie.codeh',CODEH);
+const codeChanged=()=>!!CODEH&&!!codeSeen()&&codeSeen()!==CODEH;
 const newsUnseen=()=>{const v=newsSeen();return v?NEWS.filter(n=>n.v>v):NEWS.slice(0,1)};
-const newsMark=()=>lsSet('serie.news',NEWS[0].v);
-function newsHTML(all){const un=newsUnseen().map(n=>n.v);const list=all?NEWS:NEWS.filter(n=>un.includes(n.v));
- return shh('Quoi de neuf','',closeX(1))+`<div class="sec">${list.map(n=>`<div class="nwi${un.includes(n.v)?' nw':''}"><h3>${esc(n.t)}${un.includes(n.v)?' <span class="nwb">nouveau</span>':''}</h3><p class="mut sm" style="margin:0 0 4px">${esc(n.d)}</p><ul>${n.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+const newsMark=()=>{lsSet('serie.news',NEWS[0].v);if(CODEH)lsSet('serie.codeh',CODEH)};
+function newsHTML(all){const un=newsUnseen().map(n=>n.v);const list=all?NEWS:NEWS.filter(n=>un.includes(n.v));const bare=!all&&!list.length&&codeChanged();
+ return shh('Quoi de neuf','',closeX(1))+`<div class="sec">${bare?`<div class="nwi nw"><h3>L'application a été modifiée <span class="nwb">nouveau</span></h3><p class="mut sm" style="margin:4px 0 0">Aucune note n'accompagne ce changement : demande à l'autre personne ce qu'elle a modifié. Dernière note : ${esc(NEWS[0].t)}, ${esc(NEWS[0].d)}.</p></div>`:''}${list.map(n=>`<div class="nwi${un.includes(n.v)?' nw':''}"><h3>${esc(n.t)}${un.includes(n.v)?' <span class="nwb">nouveau</span>':''}</h3><p class="mut sm" style="margin:0 0 4px">${esc(n.d)}${n.by?' · demandé par '+esc(n.by):''}</p><ul>${n.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
  ${all?'':'<button class="lnk" data-newsall="1">Voir tout l\'historique</button>'}</div><div class="acts"><button class="btn full" data-close="1" id="newsok">OK</button></div>`}
 function newsOpen(all){sheet(newsHTML(all),1);newsMark();const b=$('#newsbn');if(b)b.remove()}
-function newsBanner(){const un=newsUnseen();if(!un.length||scr==='onb'||scr==='live'||$('#newsbn'))return;const d=document.createElement('div');d.id='newsbn';d.className='newsbn';d.setAttribute('role','status');
- d.innerHTML=`<span><b>Nouveau</b> · ${esc(un[0].t)}${un.length>1?` et ${un.length-1} autre${un.length>2?'s':''} changement${un.length>2?'s':''}`:''}</span><button class="btn s" id="newsgo">Voir</button><button class="ic" id="newsx" aria-label="Masquer">✕</button>`;document.body.appendChild(d)}
+function newsBanner(){const un=newsUnseen(),ch=codeChanged();if((!un.length&&!ch)||scr==='onb'||scr==='live'||$('#newsbn'))return;const d=document.createElement('div');d.id='newsbn';d.className='newsbn';d.setAttribute('role','status');
+ d.innerHTML=`<span><b>Nouveau</b> · ${un.length?esc(un[0].t)+(un[0].by?' (par '+esc(un[0].by)+')':''):'L\'application a été modifiée'}${un.length>1?` et ${un.length-1} autre${un.length>2?'s':''} changement${un.length>2?'s':''}`:''}</span><button class="btn s" id="newsgo">Voir</button><button class="ic" id="newsx" aria-label="Masquer">✕</button>`;document.body.appendChild(d)}
 document.addEventListener('click',e=>{const t=e.target.closest('#newsgo,#newsx,[data-newsall],#newsmenu');if(!t)return;
  if(t.id==='newsgo')newsOpen(0);else if(t.id==='newsx'){newsMark();$('#newsbn')&&$('#newsbn').remove()}else if(t.dataset.newsall)refreshSheet(newsHTML(1),1);else if(t.id==='newsmenu')newsOpen(1)});
 setTimeout(newsBanner,1500);
