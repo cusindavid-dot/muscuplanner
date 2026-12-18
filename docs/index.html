@@ -350,6 +350,21 @@ h1{font-size:28px}.wname{font-size:22px;-webkit-text-fill-color:transparent}
 .acst b{font-family:Doto,monospace;font-weight:900;font-size:24px;color:#fff}.acst span{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:.1em;font-size:13px;color:var(--hi)}
 .acpr{display:flex;justify-content:center;gap:22px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.16)}.acpr div{display:flex;flex-direction:column;align-items:center}.acpr b{font-family:Doto,monospace;font-weight:900;font-size:18px;color:#fff}.acpr b::after{content:' kg';font-size:11px;font-family:Rajdhani,sans-serif}.acpr span{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:11px;color:var(--hi)}
 .acft{margin-top:10px;display:flex;justify-content:center;gap:14px;font-size:11px;color:rgba(255,255,255,.7);font-family:Rajdhani,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+
+/* Version ouverte dans l'application Claude (page dans un cadre) : pas de verre flou superposé ni de halos animés.
+   Sur téléphone, cette vue web perd du texte, des figures et des touchers sous les flous empilés. */
+.emb .bar,.emb .tabs,.emb .card,.emb .exc,.emb .menu,.emb .tile,.emb .err,.emb .metro,.emb .rest,.emb .sbox,.emb .shh,.emb .shf{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.emb .card,.emb .exc,.emb .menu,.emb .tile,.emb .err,.emb .metro{background:linear-gradient(160deg,#2b1913,#170b08)}
+.emb .sbox{background:linear-gradient(170deg,#2a110a,#0f0605);transform:translateZ(0)}
+.emb .shh,.emb .shf{background:#1b0b07}
+.emb .tabs{background:#120806}
+.emb .bar{background:#0d0605}
+.emb .rest{background:linear-gradient(160deg,#3c160c,#140806)}
+.emb .blobs i{animation:none}
+.emb body::before{display:none}
+.emb .prb,.emb .ic{touch-action:manipulation}
+/* la fenêtre d'ajout garde sa hauteur pendant la recherche : la liste ne saute plus sous le clavier */
+.sbox:has(> .pkl){height:88dvh}
 </style>
 <nav class="tabs" id="tabs" aria-label="Onglets"><div>
  <button class="tab" data-tab="seance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Séance</button>
@@ -365,6 +380,7 @@ h1{font-size:28px}.wname{font-size:22px;-webkit-text-fill-color:transparent}
 
 <script>
 {
+const EMB=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(EMB)document.documentElement.classList.add('emb');
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=0)=>Number(n).toLocaleString('fr-CH',{maximumFractionDigits:d});
@@ -903,7 +919,7 @@ const fig=(id,tight,big)=>{const x=XI[id];if(!x)return `<svg class="anim" viewBo
  const end=()=>{drag=null};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);}
 const vis=new Set();
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target)));
-function arm(root){$$('svg.anim[data-ex]:not([data-on])',root).forEach(s=>{s.dataset.on=1;drawSvg(s,RM?1:0);if(!RM)io.observe(s)})}
+function arm(root){$$('svg.anim[data-ex]:not([data-on])',root).forEach(s=>{s.dataset.on=1;const st=RM||(EMB&&s.closest('.th'));drawSvg(s,st?1:0);if(!st)io.observe(s)})}
 function tick(t){const p=(1-Math.cos(t/1400*Math.PI))/2;for(const s of vis){if(!s.isConnected){vis.delete(s);io.unobserve(s);continue}drawSvg(s,p)}requestAnimationFrame(tick)}
 if(!RM)requestAnimationFrame(tick);
 
