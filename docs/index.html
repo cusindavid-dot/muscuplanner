@@ -398,6 +398,60 @@ h1{font-size:28px}.wname{font-size:22px;-webkit-text-fill-color:transparent}
 .lsh{fill:none;stroke:#fff;stroke-opacity:.26;stroke-linecap:round}
 svg.anim .hd{fill:#68707b;stroke:#0b0c0e;stroke-opacity:.55;stroke-width:.7}.hdl{fill:#fff;opacity:.16}
 svg.rot .lhl{filter:drop-shadow(0 0 3px rgb(255 106 26/.75))}
+/* ========== THÈME « ACIER » (option) : verre givré clair sur fond bleu acier lumineux, orange réservé aux muscles, aux séries et au bouton principal ========== */
+html.th-acier{--bg:#2a3543;--card:rgba(255,255,255,.12);--card2:rgba(255,255,255,.16);--ink:#ffffff;--mut:rgba(236,243,250,.72);--line:rgba(255,255,255,.22);
+ --acc:#f5620f;--acc2:#c2410c;--acct:#ffffff;--amb:#ffffff;--accs:rgba(245,98,15,.18);--far:#3b4757;
+ --glass:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.07));--well:rgba(12,20,32,.28);--cream:linear-gradient(180deg,#ffffff,#e3e9f1)}
+html.th-acier body{background:linear-gradient(180deg,#6f8197 0%,#4b5c71 32%,#2c3848 68%,#18202b 100%) fixed,#2a3543}
+html.th-acier body::before{opacity:.06}
+html.th-acier .blobs i{filter:blur(60px)}
+html.th-acier .blobs i:nth-child(1){background:#e6f0ff;opacity:.45}
+html.th-acier .blobs i:nth-child(2){background:#8fb0d8;opacity:.4}
+html.th-acier .blobs i:nth-child(3){background:#f5620f;opacity:.16}
+html.th-acier .blobs i:nth-child(4){background:#3c5675;opacity:.5}
+html.th-acier h1,html.th-acier .wname{font-family:"Exo 2",system-ui,sans-serif;font-weight:800;letter-spacing:-.015em;background:none;-webkit-text-fill-color:#fff;color:#fff;text-shadow:0 2px 14px rgba(10,20,40,.35)}
+html.th-acier .sh h2,html.th-acier .sec h3,html.th-acier .mon,html.th-acier .obb h3{color:rgba(255,255,255,.82);text-shadow:0 1px 8px rgba(10,20,40,.35)}
+html.th-acier .rest .t,html.th-acier .tile b,html.th-acier .stats b,html.th-acier .ring b,html.th-acier .metro b,html.th-acier .cdsum b,html.th-acier .alarm .t{text-shadow:0 1px 10px rgba(10,20,40,.35)}
+html.th-acier .stats b#clock{color:#fff}
+html.th-acier .card,html.th-acier .exc,html.th-acier .menu,html.th-acier .tile,html.th-acier .err,html.th-acier .metro{background:var(--glass);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.08),0 20px 40px -24px rgba(8,14,24,.7)}
+html.th-acier .card,html.th-acier .menu{border-radius:26px}html.th-acier .exc{border-radius:26px}html.th-acier .tile{border-radius:22px}
+html.th-acier .card:has(.cta),html.th-acier .card.prog{background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.08))}
+html.th-acier .adv-note,html.th-acier .cs,html.th-acier .adjb{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.06));border-color:rgba(255,255,255,.3)}
+html.th-acier .rest{background:linear-gradient(160deg,rgba(90,108,130,.72),rgba(36,46,60,.8));border-color:rgba(255,255,255,.28)}
+html.th-acier .sheet{background:rgb(10 16 26/.35)}
+html.th-acier .sbox{background:linear-gradient(170deg,rgba(96,114,136,.78),rgba(38,48,62,.88));border-top:1px solid rgba(255,255,255,.35)}
+html.th-acier .shh,html.th-acier .shf{background:rgba(70,86,106,.6)}
+html.th-acier .bar{background:rgba(70,86,106,.45);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+html.th-acier .tabs{background:rgba(32,42,56,.72)}
+html.th-acier .btn.gh,html.th-acier .chip,html.th-acier .addset,html.th-acier .stp button{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.26);color:#fff}
+html.th-acier .chip[aria-pressed=true],html.th-acier .seg3 button[aria-pressed=true]{color:#1b2533;box-shadow:inset 0 -2px 4px rgba(40,60,90,.18),0 6px 14px -8px rgba(0,0,0,.6)}
+html.th-acier .tab{color:rgba(255,255,255,.7)}
+html.th-acier .tab[aria-current=page]{color:#fff}
+html.th-acier .tab[aria-current=page] svg{color:#1b2533}
+html.th-acier .rest .bar2,html.th-acier .mbar,html.th-acier .wkbar i,html.th-acier .obd i{background:rgba(255,255,255,.18)}
+html.th-acier .rest .bar2 i,html.th-acier .wkbar i.ok,html.th-acier .wkbar i.cur::after,html.th-acier .obd i.on,html.th-acier .col.cur i,html.th-acier .week .gy{background:linear-gradient(90deg,#ffa060,#f5620f);box-shadow:0 0 12px rgba(245,98,15,.55)}
+html.th-acier .week .wd{background:rgba(255,255,255,.1)}
+html.th-acier .week .gy{color:#fff}
+html.th-acier .week .wd.td{border-color:#fff;box-shadow:0 0 16px -6px rgba(255,255,255,.7)}
+html.th-acier .metro{border-color:rgba(255,255,255,.35)}html.th-acier .metro b{color:#fff}
+html.th-acier .lnk,html.th-acier .restc,html.th-acier .restc select,html.th-acier .exn,html.th-acier .tag.a,html.th-acier .acc,html.th-acier .mtb{color:#fff}
+html.th-acier .lnk{text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:3px}
+html.th-acier .th,html.th-acier .cta .fig2,html.th-acier .det .big-fig{background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.22),rgba(10,16,26,.35) 80%);border-color:rgba(255,255,255,.25)}
+html.th-acier .tag{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25)}
+html.th-acier .st tr.done td{background:rgba(74,222,128,.2)}
+html.th-acier .bub{background:rgba(255,255,255,.16)}html.th-acier .bub.me{background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.1))}
+html.th-acier .newsbn{background:linear-gradient(160deg,#5d6f86,#2c3847);border-color:rgba(255,255,255,.35)}.th-acier .newsbn b{color:#ffb27a}
+html.th-acier .yr .p{fill:rgba(255,255,255,.22)}html.th-acier .yr .f{fill:rgba(255,255,255,.08)}html.th-acier .yr .a{fill:#dbe6f3}
+html.th-acier .ring .rbg{stroke:rgba(255,255,255,.18)}
+html.th-acier ::placeholder{color:rgba(255,255,255,.6);opacity:1}
+.mith{cursor:default;justify-content:space-between}.mith span{flex:1}
+html.th-acier .tdd{color:rgba(255,255,255,.7)}
+/* version dans Claude : pas de flou, mais le verre reste translucide pour laisser voir le fond */
+html.th-acier.emb .card,html.th-acier.emb .exc,html.th-acier.emb .menu,html.th-acier.emb .tile,html.th-acier.emb .err,html.th-acier.emb .metro{background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.09))}
+html.th-acier.emb .sbox{background:linear-gradient(170deg,#5d6f86,#2c3847)}
+html.th-acier.emb .shh,html.th-acier.emb .shf{background:#4a5b70}
+html.th-acier.emb .tabs{background:#253040}html.th-acier.emb .bar{background:#4f6077}
+html.th-acier.emb .rest{background:linear-gradient(160deg,#5a6c82,#2a3544)}
 </style>
 <nav class="tabs" id="tabs" aria-label="Onglets"><div>
  <button class="tab" data-tab="seance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Séance</button>
@@ -414,6 +468,11 @@ svg.rot .lhl{filter:drop-shadow(0 0 3px rgb(255 106 26/.75))}
 <script>
 {
 const EMB=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(EMB)document.documentElement.classList.add('emb');
+/* thème : braise (défaut) ou acier */
+const THEME=(()=>{try{return localStorage.getItem('mp-theme')==='acier'?'acier':'braise'}catch(e){return 'braise'}})();
+function setTheme(t){document.documentElement.classList.toggle('th-acier',t==='acier');try{localStorage.setItem('mp-theme',t)}catch(e){}const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='acier'?'#4b5c71':'#0d0605')}
+setTheme(THEME);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;setTheme(b.dataset.theme);b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=0)=>Number(n).toLocaleString('fr-CH',{maximumFractionDigits:d});
@@ -1211,7 +1270,7 @@ function vProfil(){const ss=sorted(),m0=monday(new Date()),weeks=[];
  <div class="sh"><h2>Records</h2><span class="mut sm">1RM estimé</span></div>
  <div class="card">${recs.length?recs.map(r=>`<div class="rec"><span>${esc(xn(r.id))}<br><small class="mut">${isBwX(r.id)?bwLab(r.id,r.kg):fmt(r.kg,1)+' kg'} × ${r.r}</small></span><b>${fmt(r.e1,1)} kg</b></div>`).join(''):'<p class="mut sm" style="margin:0">Tes meilleures séries apparaîtront ici après tes premières séances.</p>'}</div>
  <div class="sh"><h2>Réglages</h2></div>
- <div class="menu">${canInstall()?`<button class="mi" id="install"><span>Installer l'application</span><small>écran d'accueil</small>${I.chev}</button>`:''}<button class="mi" id="newsmenu"><span>Quoi de neuf</span><small>${newsUnseen().length||codeChanged()?'nouveau':NEWS[0].d}</small>${I.chev}</button><button class="mi" id="mydata"><span>Mes données</span><small>export, import</small>${I.chev}</button><button class="mi" id="actsset"><span>Mes autres sports</span><small>${acts().length?acts().map(spN).join(', '):'foot, course…'}</small>${I.chev}</button><button class="mi" id="tools"><span>Outils de salle</span><small>disques, 1RM</small>${I.chev}</button><button class="mi" id="golib"><span>Exercices</span><small>${EX.length}</small>${I.chev}</button><button class="mi" id="settings"><span>Objectif, matériel et préférences</span>${I.chev}</button><button class="mi" id="tset"><span>Minuteur : sons et vibration</span>${I.chev}</button></div>
+ <div class="menu">${canInstall()?`<button class="mi" id="install"><span>Installer l'application</span><small>écran d'accueil</small>${I.chev}</button>`:''}<div class="mi mith"><span>Thème</span><div class="seg3" role="group" aria-label="Thème"><button data-theme="braise" aria-pressed="${!document.documentElement.classList.contains('th-acier')}">Braise</button><button data-theme="acier" aria-pressed="${document.documentElement.classList.contains('th-acier')}">Acier</button></div></div><button class="mi" id="newsmenu"><span>Quoi de neuf</span><small>${newsUnseen().length||codeChanged()?'nouveau':NEWS[0].d}</small>${I.chev}</button><button class="mi" id="mydata"><span>Mes données</span><small>export, import</small>${I.chev}</button><button class="mi" id="actsset"><span>Mes autres sports</span><small>${acts().length?acts().map(spN).join(', '):'foot, course…'}</small>${I.chev}</button><button class="mi" id="tools"><span>Outils de salle</span><small>disques, 1RM</small>${I.chev}</button><button class="mi" id="golib"><span>Exercices</span><small>${EX.length}</small>${I.chev}</button><button class="mi" id="settings"><span>Objectif, matériel et préférences</span>${I.chev}</button><button class="mi" id="tset"><span>Minuteur : sons et vibration</span>${I.chev}</button></div>
  <p class="mut sm" id="sync" style="margin:14px 4px">${esc(syncTxt)}</p></div>`}
 
 /* ---------- écran : répertoire ---------- */
@@ -2260,6 +2319,7 @@ function sumPush(db){try{const st=progState(),td=today(),m0=dstr(monday(new Date
 
 /* ---------- quoi de neuf : À CHAQUE MODIFICATION DE L'APPLICATION, AJOUTER UNE ENTRÉE EN TÊTE (v croissant, aaaa-mm-jj + lettre) ---------- */
 const NEWS=[
+ {v:'2026-12-26d',d:'26 déc.',t:'Nouveau thème « Acier »',p:['Profil → Thème : choisis entre Braise (actuel) et Acier, verre givré clair sur fond bleu acier, orange réservé aux muscles et aux séries.','Chacun garde son choix sur son téléphone.']},
  {v:'2026-12-26c',d:'26 déc.',t:'Figures : le muscle précis en orange',p:['Seul le muscle travaillé s\'allume : pectoraux, abdos, dos, lombaires, trapèzes, épaules, biceps, triceps, quadriceps, ischios, fessiers, adducteurs ou mollets, au lieu de tout le tronc ou tout le membre.','La figure est tournée du côté du muscle (de face pour les pectoraux, de dos pour le dos).']},
  {v:'2026-12-26b',d:'26 déc.',t:'Figures d\'exercice en acier et orange',p:['Les petites figures animées de chaque exercice ont le même style que le corps : membres en acier, muscle travaillé en orange.','Le curl met maintenant les biceps (bras) en orange, plus l\'avant-bras.']},
  {v:'2026-12-26a',d:'26 déc.',t:'Corps en relief, récupération et « Aujourd\'hui »',p:['Carte des muscles redessinée : corps de face et de dos, muscles en relief qui s\'illuminent selon tes séries.','Nouvel affichage Récup. : muscles en récupération, presque prêts, prêts, ou pas travaillés depuis 7 jours.','En séance, le muscle travaillé s\'allume quand tu coches une série.','En haut de l\'onglet Séance : séance du jour, objectif de la semaine, semaines d\'affilée et frise de l\'année.']},
