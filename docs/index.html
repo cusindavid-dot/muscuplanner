@@ -470,6 +470,19 @@ html.th-acier .tt{padding-top:28px}
 .hbars i{display:block;width:100%;max-width:22px;border-radius:6px 6px 3px 3px;background:rgba(255,255,255,.3)}.hbars .cur i{background:#f5620f}.hbars .fut i{background:rgba(255,255,255,.08)}
 .hbars b{font-size:11px;font-variant-numeric:tabular-nums}.hbars span{font-size:11px;color:var(--mut);text-transform:uppercase}
 .hleg{display:flex;align-items:center;gap:6px;margin:10px 0 0}.hleg i{width:10px;height:10px;border-radius:3px;display:inline-block}.hleg i.g{background:#f5620f}.hleg i.a{background:#dbe6f3;margin-left:8px}
+
+/* iPhone : place pour l'heure et l'encoche (application installée, viewport-fit=cover) ; titre de barre jamais plus large que l'écran */
+.bar{grid-template-columns:auto minmax(0,1fr) auto;padding-top:calc(10px + env(safe-area-inset-top))}
+.bar>div:last-child{display:flex;justify-content:flex-end}
+.bar h1,html.th-acier .bar h1{font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.th-acier .bar h1{letter-spacing:.06em}
+.tt{padding-top:calc(22px + env(safe-area-inset-top))}
+html.th-acier .tt{padding-top:calc(28px + env(safe-area-inset-top))}
+.onb{padding-top:calc(20px + env(safe-area-inset-top))}
+.sbox{max-height:calc(100dvh - 12px - env(safe-area-inset-top))}
+.toast{top:calc(14px + env(safe-area-inset-top))}
+.shh{grid-template-columns:auto minmax(0,1fr) auto;gap:8px}.shh>:last-child{display:flex;justify-content:flex-end}
+.shh h2{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 </style>
 <nav class="tabs" id="tabs" aria-label="Onglets"><div>
  <button class="tab" data-tab="seance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Séance</button>
@@ -2363,6 +2376,7 @@ function sumPush(db){try{const st=progState(),td=today(),m0=dstr(monday(new Date
 
 /* ---------- quoi de neuf : À CHAQUE MODIFICATION DE L'APPLICATION, AJOUTER UNE ENTRÉE EN TÊTE (v croissant, aaaa-mm-jj + lettre) ---------- */
 const NEWS=[
+ {v:'2026-12-29b',d:'29 déc.',t:'Correctif iPhone',p:['Le bouton Terminer de la séance passait sous l\'heure et la batterie dans l\'application installée sur iPhone : la barre du haut, les titres et les fenêtres laissent maintenant la place de l\'encoche.','En thème Acier, le titre « Séance en cours » ne déborde plus sur le bouton Terminer.']},
  {v:'2026-12-29a',d:'29 déc.',t:'Extension triceps alternée',p:['Nouvelle machine : extension triceps alternée (Alternate Arm Extension), assis, bras sur les coussins, un bras après l\'autre ou les deux ensemble.','Tape « alternate » ou « alternée » dans la recherche.']},
  {v:'2026-12-26d',d:'26 déc.',t:'Nouveau thème « Acier »',p:['Profil → Thème : choisis entre Braise (actuel) et Acier, verre givré clair sur fond bleu acier, orange réservé aux muscles et aux séries.','Chacun garde son choix sur son téléphone.']},
  {v:'2026-12-26c',d:'26 déc.',t:'Figures : le muscle précis en orange',p:['Seul le muscle travaillé s\'allume : pectoraux, abdos, dos, lombaires, trapèzes, épaules, biceps, triceps, quadriceps, ischios, fessiers, adducteurs ou mollets, au lieu de tout le tronc ou tout le membre.','La figure est tournée du côté du muscle (de face pour les pectoraux, de dos pour le dos).']},
