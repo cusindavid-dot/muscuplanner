@@ -1729,6 +1729,7 @@ function realStart(name,ex,rid,adj){
   return {id:e.id,reps:String(e.reps||'10'),rest:+e.rest||0,...(e.ez?{ez:e.ez}:{}),...(e.pct?{pct:e.pct,pctl:e.pctl}:{}),...(e.cue?{cue:e.cue}:{}),...(e.kgx?{kgx:e.kgx}:{}),sets:Array.from({length:n},()=>({kg:'',r:'',d:0}))}})};
  if(pastCtx){cur.past=pastCtx;pastCtx=null;cur.adj=null}
  const la=cur.past?[]:legAlerts();if(la.length&&legHeavy(cur.ex)){let k=0;for(const e of cur.ex)if(isLeg(e.id)&&e.sets.length>2){e.sets.pop();k++}if(k){const w=`${la.join(' · ')} : une série de moins sur les exercices de jambes pour garder de la fraîcheur.`;cur.adj=cur.adj?{...cur.adj,why:(cur.adj.why?cur.adj.why+' ':'')+w}:{k:1,why:w}}}
+ if(!cur.past&&(cur.prog||cur.rid)){const w=weekCap(cur.ex);if(w)cur.adj=cur.adj?{...cur.adj,why:(cur.adj.why?cur.adj.why+' ':'')+w}:{k:1,why:w}}
  saveDraft();closeSheet(1);closeSheet(2);scr='live';show();scrollTo(0,0);wake()}
 function deloadCard(){const pf=prof();if(deloadOn())return `<div class="card adv-note"><h3>Semaine allégée en cours</h3><p class="mut sm">Jusqu'au ${dlabel(pf.deloadUntil)} : moins de séries, charges −15 %. Ton corps récupère et tu repars plus fort.</p><button class="lnk" id="dloff">Arrêter la semaine allégée</button></div>`;
  const recent=new Set();const lim=new Date();lim.setDate(lim.getDate()-21);for(const s of S.sessions)if(dparse(s.date)>=lim)(s.ex||[]).forEach(e=>recent.add(e.id));
@@ -1754,6 +1755,21 @@ function addWarmup(i){const e=cur.ex[i],x=XI[e.id];const ws=e.sets.find(s=>!s.w)
  e.sets=e.sets.filter(s=>!s.w);e.sets.unshift(...list.map(([k,r])=>({kg:String(r25(k,st)),r:String(r),d:0,w:1})));saveDraft();show();toast('Échauffement ajouté : '+list.length+' séries')}
 /* carte des muscles */
 const SECM=[[/pectora/,'pecs'],[/dos|dorsal|rhombo/,'dos'],[/epaule|deltoi/,'epaules'],[/biceps/,'biceps'],[/triceps/,'triceps'],[/quadri/,'quadriceps'],[/ischio/,'ischios'],[/fessier/,'fessiers'],[/mollet/,'mollets'],[/abdo|oblique|gainage/,'abdos'],[/trapeze/,'trapezes'],[/lombaire/,'lombaires'],[/avant-bras|brachio/,'avantbras'],[/adducteur/,'adducteurs']];
+/* plafond hebdomadaire : à partir de la 2e séance de la semaine (depuis lundi), retire des séries pour qu'aucun muscle ne dépasse WKMAX séries (secondaires pour moitié, comme la carte des muscles) */
+const WKMAX=20;
+const secOf=x=>{const sec=new Set();for(const part of String(x.s||'').split(/,\s*/)){const p=norm(part);for(const [re,k] of SECM)if(re.test(p)&&k!==x.m)sec.add(k)}return [...sec]};
+function weekCap(ex){const mon=monday(new Date());if(!S.sessions.some(s=>dparse(s.date)>=mon))return '';
+ const done=muscleSets(7,mon),cnt=e=>{const x=XI[e.id];return x&&!x.es&&!x.cv&&x.m!=='cardio'&&x.m!=='electro'},orig=new Map(ex.map(e=>[e,e.sets.length]));
+ const tot=()=>{const t={...done};for(const e of ex){if(!cnt(e))continue;const x=XI[e.id],n=e.sets.length;t[x.m]+=n;for(const k of secOf(x))t[k]+=n/2}return t};
+ const over=new Set();let guard=200;
+ while(guard--){const t=tot();const k=Object.keys(t).filter(k=>t[k]>WKMAX+1e-9).sort((a,b)=>t[b]-t[a])[0];if(!k)break;over.add(k);
+  const cand=ex.filter(e=>cnt(e)&&e.sets.length&&(XI[e.id].m===k||secOf(XI[e.id]).includes(k)));if(!cand.length)break;
+  cand.sort((a,b)=>(XI[b.id].m===k)-(XI[a.id].m===k)||b.sets.length-a.sets.length);cand[0].sets.pop()}
+ const chg=[],drop=[];for(const [e,n] of orig){const m=e.sets.length;if(m===n)continue;if(!m)drop.push(xn(e.id));else chg.push(`${xn(e.id)} ${m} série${m>1?'s':''} au lieu de ${n}`)}
+ for(let i=ex.length-1;i>=0;i--)if(!ex[i].sets.length)ex.splice(i,1);
+ if(!chg.length&&!drop.length)return '';
+ const d=[...over].map(k=>`${MU[k].toLowerCase()} ${fmt(done[k],1)}`).join(', ');
+ return `Plafond de ${WKMAX} séries par muscle et par semaine (déjà fait depuis lundi : ${d}) : ${[...chg,...(drop.length?['retiré : '+drop.join(', ')]:[])].join(' ; ')}.`}
 function muscleSets(days=7,from){const lim=from?new Date(from):new Date();if(!from){lim.setHours(0,0,0,0);lim.setDate(lim.getDate()-days+1)}const m={};for(const k in MU)m[k]=0;
  for(const s of S.sessions){if(dparse(s.date)<lim)continue;for(const e of s.ex||[]){const x=XI[e.id];if(!x||x.es)continue;const n=(e.sets||[]).length;m[x.m]+=n;const sec=new Set();for(const part of String(x.s||'').split(/,\s*/)){const p=norm(part);for(const [re,k] of SECM)if(re.test(p)&&k!==x.m)sec.add(k)}sec.forEach(k=>m[k]+=n/2)}}
  return m}
@@ -2376,6 +2392,7 @@ function sumPush(db){try{const st=progState(),td=today(),m0=dstr(monday(new Date
 
 /* ---------- quoi de neuf : À CHAQUE MODIFICATION DE L'APPLICATION, AJOUTER UNE ENTRÉE EN TÊTE (v croissant, aaaa-mm-jj + lettre) ---------- */
 const NEWS=[
+ {v:'2026-12-29c',d:'29 déc.',t:'Plafond de 20 séries par muscle',p:['À partir de la 2e séance de la semaine (programme ou routine), l\'application compte les séries déjà faites depuis lundi et retire des séries pour qu\'aucun muscle ne dépasse 20 séries dans la semaine.','Les muscles secondaires comptent pour moitié, comme sur la carte des muscles. Le détail des ajustements s\'affiche en haut de la séance.']},
  {v:'2026-12-29b',d:'29 déc.',t:'Correctif iPhone',p:['Le bouton Terminer de la séance passait sous l\'heure et la batterie dans l\'application installée sur iPhone : la barre du haut, les titres et les fenêtres laissent maintenant la place de l\'encoche.','En thème Acier, le titre « Séance en cours » ne déborde plus sur le bouton Terminer.']},
  {v:'2026-12-29a',d:'29 déc.',t:'Extension triceps alternée',p:['Nouvelle machine : extension triceps alternée (Alternate Arm Extension), assis, bras sur les coussins, un bras après l\'autre ou les deux ensemble.','Tape « alternate » ou « alternée » dans la recherche.']},
  {v:'2026-12-26d',d:'26 déc.',t:'Nouveau thème « Acier »',p:['Profil → Thème : choisis entre Braise (actuel) et Acier, verre givré clair sur fond bleu acier, orange réservé aux muscles et aux séries.','Chacun garde son choix sur son téléphone.']},
