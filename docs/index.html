@@ -1936,6 +1936,9 @@ const PDAY={fa:['Full body A',['squat','hpush','hpull','vpush','ham','bi','core'
  pu:['Poussée',['hpush','vpush','chestiso','shoulder','tri','tri:1']],pl:['Tirage',['vpull','hpull','hpull:1','rear','bi','bi:1']],lg:['Jambes',['squat','hinge','lunge','quad','ham','calf']],
  sa:['Force A',['squat','hpush','hpull']],sb:['Force B',['squat','vpush','hinge']],
  ma:['Maison A',['squat','hpush','hpull','glute','core']],mb:['Maison B',['lunge','vpush','vpull','core','cardio']],
+ su:['Force haut',['hpush','vpull','vpush','hpull']],sl:['Force jambes',['squat','hinge','lunge']],
+ mu:['Maison haut',['hpush','hpull','vpush','vpull','core']],ml:['Maison jambes',['squat','lunge','glute','hinge','core']],
+ cu:['Circuit haut',['hpush','hpull','vpush','vpull','core','cardio']],cl:['Circuit jambes',['squat','lunge','hinge','glute','core','cardio']],
  ca:['Circuit A',['squat','hpush','hpull','glute','core','cardio']],cb:['Circuit B',['lunge','vpush','vpull','hinge','core','cardio']]};
 const PROGS=[
  {id:'fb3',n:'Full body débutant',d:'3 séances par semaine qui travaillent tout le corps. Idéal pour apprendre les mouvements et progresser vite.',days:['fa','fb','fc'],w:8,lvl:'deb',goal:'hyp'},
@@ -1968,8 +1971,15 @@ const phase=w=>PH[(w-1)%4];
 const SPLITS={2:['fa','fb'],3:['fa','fb','fc'],4:['ua','la','ub','lb'],5:['ua','la','pu','pl','lg'],6:['pu','pl','lg','pu','pl','lg']};
 const PALT={force3:['sa','sb'],home3:['ma','mb'],cut4:['ca','cb']};
 const DPWS=P=>P.id==='force3'?[2,3,4]:PALT[P.id]?[2,3,4,5]:[2,3,4,5,6];
-const daysFor=(P,n)=>{if(!n||n===P.days.length)return P.days;const a=PALT[P.id];if(a)return Array.from({length:n},(_,i)=>a[i%2]);return SPLITS[n]||P.days};
-const PXTRA={fa:['calf','tri','bi'],fb:['calf','bi','glute'],fc:['tri','bi','shoulder'],ua:['chestiso','rear','shoulder'],ub:['chestiso','rear','bi:1'],la:['glute','quad','calf:1'],lb:['ham','calf:1','core:1'],pu:['chestiso:1','shoulder:1','tri:2'],pl:['rear:1','vpull:1','bi:2'],lg:['glute','calf:1','ham:1'],sa:['hpull','core','bi'],sb:['vpull','core','tri'],ma:['core:1','vpush','lunge'],mb:['glute','hpull','core:1'],ca:['lunge','core:1','glute'],cb:['glute','core:1','hpull']};
+/* jambes : '' réparties (découpage normal), 'one' une seule séance jambes, 'none' aucune */
+const LEG1={2:['ua','lg'],3:['ua','lg','ub'],4:['pu','lg','pl','ua'],5:['pu','pl','lg','ua','ub'],6:['pu','pl','lg','ua','ub','pl']};
+const LEG0={2:['ua','ub'],3:['pu','pl','ua'],4:['pu','pl','ua','ub'],5:['pu','pl','ua','ub','pu'],6:['pu','pl','ua','ub','pu','pl']};
+const LEGA={force3:['su','sl'],home3:['mu','ml'],cut4:['cu','cl']};
+const LEGT={'':'jambes réparties',one:'jambes sur une séance',none:'sans jambes'};
+const daysFor=(P,n,legs)=>{const N=n||P.days.length;
+ if(legs==='one'||legs==='none'){const a=LEGA[P.id];if(a)return legs==='none'?Array(N).fill(a[0]):[a[0],a[1],...Array(Math.max(0,N-2)).fill(a[0])];return (legs==='one'?LEG1:LEG0)[N]||(legs==='one'?LEG1:LEG0)[4]}
+ if(!n||n===P.days.length)return P.days;const a=PALT[P.id];if(a)return Array.from({length:n},(_,i)=>a[i%2]);return SPLITS[n]||P.days};
+const PXTRA={fa:['calf','tri','bi'],fb:['calf','bi','glute'],fc:['tri','bi','shoulder'],ua:['chestiso','rear','shoulder'],ub:['chestiso','rear','bi:1'],la:['glute','quad','calf:1'],lb:['ham','calf:1','core:1'],pu:['chestiso:1','shoulder:1','tri:2'],pl:['rear:1','vpull:1','bi:2'],lg:['glute','calf:1','ham:1'],su:['bi','tri','core'],sl:['calf','glute','core'],mu:['shoulder','bi','tri'],ml:['calf','lunge:1','core:1'],cu:['shoulder','core:1','bi'],cl:['calf','lunge:1','core:1'],sa:['hpull','core','bi'],sb:['vpull','core','tri'],ma:['core:1','vpush','lunge'],mb:['glute','hpull','core:1'],ca:['lunge','core:1','glute'],cb:['glute','core:1','hpull']};
 const isMuscuP=P=>!!P&&(P.cat||'muscu')==='muscu'&&!P.x&&!P.wk;
 const apP=ap=>ap&&PROGS.find(p=>p.id===ap.id);
 /* ajuste une séance à la durée visée (estMin) : retire les derniers exercices (au moins 3), puis des séries ; ajoute des exercices d'appoint puis des séries s'il reste du temps */
@@ -1984,16 +1994,16 @@ function buildProg(P,opt){const pf=prof();const o=opt||{};const eq=P.home?pf.eq.
  if(P.wk)return {uid:'p'+Date.now(),id:P.id,n:P.n,w:P.w,start:today(),wk:1,days:HXN.map((n,di)=>({name:n,ex:hxDay(1,di)}))};
  if(P.x){const days=P.days.map((k,di)=>{const [name,items]=PXD[k];const rep=P.days.slice(0,di).filter(x=>x===k).length;const ex=[];for(const [ids,sets,reps,rest] of items){const id=pick(ids);if(id&&!exclOf(pf).some(k=>EXM[k].includes(XI[id].m)))ex.push({id,sets,reps,rest})}return {name:name+(rep?' '+(rep+1):''),ex}});const kept=days.filter(d=>d.ex.length>=2);return {uid:'p'+Date.now(),id:P.id,n:P.n,w:P.w,start:today(),days:kept.length?kept:days,excl:exclOf(pf)}}
  const secs=GLS(pf).length>1?GLS(pf).filter(g=>g!==P.goal).slice(0,3):[];
- const PD=daysFor(P,o.dpw),dk0=PD.filter(k=>!adjSlots(pf,PDAY[k][1]).drop),DK=dk0.length?dk0:PD;
+ const PD=daysFor(P,o.dpw,o.legs),dk0=PD.filter(k=>!adjSlots(pf,PDAY[k][1]).drop),DK=dk0.length?dk0:PD;
  const days=DK.map((k,di)=>{const name=PDAY[k][0],slots=adjSlots(pf,PDAY[k][1]).slots;const used=new Set(),ex=[];const rep=DK.slice(0,di).filter(x=>x===k).length;
   const dn=name+(rep?' '+(rep+1):''),rm=o.rm||[],extra=[];
-  const one=(sp,into)=>{const [slot,off]=sp.split(':');const av=cands(slot,pp,used);if(!av.length)return;let id=av[((+off||0)+rep)%av.length];const sw=o.swap&&o.swap[id];if(sw&&XI[sw]&&!used.has(sw))id=sw;used.add(id);if(rm.includes(dn+'|'+id))return;const i=ex.length+into.length*(into===extra?1:0);into.push({id,...scheme(XI[id],i,P.goal,pp.lvl,secs[0]),...(secs.length&&!(i<2&&XI[id].t==='poly')?{acc:1}:{})})};
+  const noLeg=o.legs&&!['lg','sl','ml','cl'].includes(k);const one=(sp,into)=>{const [slot,off]=sp.split(':');let av=cands(slot,pp,used);if(noLeg)av=av.filter(x=>!isLeg(x));if(!av.length)return;let id=av[((+off||0)+rep)%av.length];const sw=o.swap&&o.swap[id];if(sw&&XI[sw]&&!used.has(sw))id=sw;used.add(id);if(rm.includes(dn+'|'+id))return;const i=ex.length+into.length*(into===extra?1:0);into.push({id,...scheme(XI[id],i,P.goal,pp.lvl,secs[0]),...(secs.length&&!(i<2&&XI[id].t==='poly')?{acc:1}:{})})};
   for(const sp of slots)one(sp,ex);
   if(P.goal==='force')ex.forEach((e,i)=>{if(i<3&&XI[e.id].t==='poly'){e.sets=5;e.reps='5';e.rest=180;delete e.acc}});
   for(const a of (o.add&&o.add[dn])||[])if(XI[a.id]&&!ex.some(e=>e.id===a.id)){ex.push({...a,u:1});used.add(a.id)}
   if(o.dur){for(const sp of PXTRA[k]||[])one(sp,extra);return {name:dn,ex:fitDur(ex,extra,o.dur)}}
   return {name:dn,ex}});
- return {uid:'p'+Date.now(),id:P.id,n:P.n,w:o.w||P.w,start:today(),days,g1:P.goal,secs,excl:exclOf(pf),...(o.dpw||o.dur||o.w||o.swap||o.rm||o.add?{opt:o}:{})}}
+ return {uid:'p'+Date.now(),id:P.id,n:P.n,w:o.w||P.w,start:today(),days,g1:P.goal,secs,excl:exclOf(pf),...(o.dpw||o.dur||o.w||o.legs||o.swap||o.rm||o.add?{opt:o}:{})}}
 /* objectif d'assistance de la semaine : blocs de semaines égaux */
 const blockG=(ap,wk)=>{const s=ap&&ap.secs||[];if(!s.length)return '';const L=Math.ceil(ap.w/s.length);return s[Math.min(s.length-1,Math.floor((wk-1)/L))]};
 
@@ -2062,22 +2072,23 @@ function progvHTML(){const st=progState();if(!st)return '';const {ap,wk,di}=st;c
  ap.days.map((d,i)=>`<div class="sec"><div class="card"><h3>Séance ${i+1} : ${esc(d.name)}${i===di?' <span class="tag a">prochaine</span>':''}</h3>${progEx(ap,d,wk).map((e,j)=>`<div class="ar">${th(e.id)}<span><button class="exn" data-ex="${esc(e.id)}" style="font-size:15px;padding:0">${esc(xn(e.id))}</button><br><small class="mut">${e.sets} × ${esc(e.reps)} · repos ${rlab(e.rest)}</small></span>${ed?`<span class="pedit"><button class="lnk" data-pswap="${i}:${j}" aria-label="Remplacer ${esc(xn(e.id))}">Remplacer</button><button class="ic" data-prm="${i}:${j}" aria-label="Retirer ${esc(xn(e.id))}">${I.x}</button></span>`:''}</div>`).join('')}${ed?`<button class="lnk" data-padd="${i}" style="margin-top:6px">+ Ajouter un exercice</button>`:''}<button class="btn gh full" data-pday="${i}" style="margin-top:10px">Faire cette séance maintenant</button></div></div>`).join('')+
  `<div class="acts"><button class="btn dg full" id="pstop">Arrêter le programme</button></div>`}
 let po=null;
-const optTxt=ap=>{const o=ap.opt||{};return `${ap.days.length} séance${ap.days.length>1?'s':''} par semaine · ${o.dur?'environ '+o.dur+' min':'durée d\'origine'} · ${ap.w} semaines`};
+const optTxt=ap=>{const o=ap.opt||{};return `${ap.days.length} séance${ap.days.length>1?'s':''} par semaine · ${LEGT[o.legs||'']} · ${o.dur?'environ '+o.dur+' min':'durée d\'origine'} · ${ap.w} semaines`};
 function progOptHTML(){const P=PROGS.find(p=>p.id===po.pid);if(!P)return '';const st=po.edit?progState():null;
- const o={...(po.base||{}),dpw:po.dpw,dur:po.dur,w:po.w},pv=buildProg(P,o);
+ const o={...(po.base||{}),dpw:po.dpw,dur:po.dur,w:po.w,legs:po.legs},pv=buildProg(P,o);
  const ch=(k,opts,v,dis)=>`<div class="chips">${opts.map(([val,lab])=>`<button class="chip" data-po="${k}" data-v="${val}" aria-pressed="${String(v)===String(val)}"${dis&&dis(val)?' disabled':''}>${lab}</button>`).join('')}</div>`;
  return shh(po.edit?'Réglages du programme':esc(P.n),`<button class="lnk" data-close="2">Annuler</button>`,'')+`
  <div class="sec"><p class="mut sm" style="margin-top:0">${po.edit?`${esc(P.n)} · semaine ${st?st.wk:1}. Les nouveaux réglages s'appliquent dès la prochaine séance ; tes séances déjà faites sont gardées.`:esc(P.d)}</p></div>
- <div class="sec"><h3>Séances par semaine</h3>${ch('dpw',DPWS(P).map(n=>[n,String(n)]),po.dpw)}<p class="mut sm" style="margin:6px 0 0">${po.dpw!==P.days.length&&!PALT[P.id]?'Séances recomposées pour que chaque muscle soit travaillé dans la semaine.':'Découpage d\'origine du programme.'}</p></div>
+ <div class="sec"><h3>Séances par semaine</h3>${ch('dpw',DPWS(P).map(n=>[n,String(n)]),po.dpw)}<p class="mut sm" style="margin:6px 0 0">${po.legs?'Séances recomposées selon ton choix pour les jambes.':po.dpw!==P.days.length&&!PALT[P.id]?'Séances recomposées pour que chaque muscle soit travaillé dans la semaine.':'Découpage d\'origine du programme.'}</p></div>
+ <div class="sec"><h3>Jambes</h3>${ch('legs',[['','Réparties'],['one','Une seule séance'],['none','Aucune']],po.legs)}<p class="mut sm" style="margin:6px 0 0">${po.legs==='one'?'Une séance complète pour les jambes dans la semaine (quadriceps, ischios, fessiers, mollets) ; les autres séances travaillent le haut du corps.':po.legs==='none'?'Aucun exercice de jambes : toutes les séances travaillent le haut du corps (et les abdos). Pratique si tu fais du foot, de la course ou l\'Hyrox à côté.':'Les jambes sont travaillées sur plusieurs séances, comme prévu par le programme.'}</p></div>
  <div class="sec"><h3>Durée des séances</h3>${ch('dur',[[0,'Comme prévu'],[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75 min']],po.dur)}</div>
  <div class="sec"><h3>Nombre de semaines</h3>${ch('w',[4,6,8,10,12,16].map(n=>[n,String(n)]),po.w,v=>st&&v<st.wk)}<p class="mut sm" style="margin:6px 0 0">Une semaine allégée toutes les 4 semaines.</p></div>
  <div class="sec"><h3>Aperçu</h3>${pv.days.map(d=>`<div class="rec" style="display:block"><b>${esc(d.name)}</b> <span class="mut sm">· ${d.ex.length} exercices · environ ${estMin(d.ex)} min</span><br><small class="mut">${d.ex.map(e=>esc(xn(e.id))).join(', ')}</small></div>`).join('')}</div>
  ${po.edit&&po.base&&(po.base.swap||po.base.rm||po.base.add)?'<div class="sec"><p class="mut sm" style="margin:0">Tes exercices remplacés et retirés sont gardés. Ceux que tu as ajoutés restent sur les séances qui gardent le même nom.</p></div>':''}
  <div class="acts"><button class="btn full" id="pogo">${po.edit?'Appliquer':'Commencer le programme'}</button></div>`}
 function openProgOpt(P,edit){const ap=AP(),same=ap&&ap.id===P.id,o=same&&ap.opt||{};
- po={pid:P.id,edit:!!edit,base:same?o:{},dpw:edit&&same?ap.days.length:(o.dpw||P.days.length),dur:o.dur||0,w:edit&&same?ap.w:(o.w||P.w)};sheet(progOptHTML(),2)}
+ po={pid:P.id,edit:!!edit,base:same?o:{},dpw:edit&&same?ap.days.length:(o.dpw||P.days.length),legs:o.legs||'',dur:o.dur||0,w:edit&&same?ap.w:(o.w||P.w)};sheet(progOptHTML(),2)}
 function applyProgOpt(){const P=PROGS.find(p=>p.id===po.pid);if(!P)return;const old=AP();
- const o={...(po.base||{}),dpw:po.dpw===P.days.length?0:po.dpw,dur:po.dur||0,w:po.w===P.w?0:po.w};for(const k of ['dpw','dur','w'])if(!o[k])delete o[k];
+ const o={...(po.base||{}),dpw:po.dpw===P.days.length?0:po.dpw,dur:po.dur||0,w:po.w===P.w?0:po.w,legs:po.legs||''};for(const k of ['dpw','dur','w','legs'])if(!o[k])delete o[k];
  const nap=buildProg(P,o);if(!Object.keys(o).length)delete nap.opt;
  if(po.edit&&old&&old.id===P.id){const st=progState();nap.uid=old.uid;nap.start=old.start;nap.v=(old.v||0)+1;nap.wk0=st?st.wk-1:0;const pre=st?Math.min(st.inWk,nap.days.length-1):0;if(pre)nap.pre=pre}
  saveProfile({...prof(),prog:nap});closeSheet(2);closeSheet(1);tab='seance';scr=null;show();toast(po.edit?'Programme modifié':'Programme « '+P.n+' » commencé');po=null}
@@ -2087,7 +2098,7 @@ function startProgDay(i){const st=progState();if(!st)return;const {ap,wk}=st;con
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
  if(t.id==='progs'||t.id==='progs2'){sheet(progsHTML(),1);return}
  if(t.id==='progv'){sheet(progvHTML(),1);return}
- if(d.po&&po){po[d.po]=+d.v;sheet(progOptHTML(),2);return}
+ if(d.po&&po){po[d.po]=d.po==='legs'?d.v:+d.v;sheet(progOptHTML(),2);return}
  if(t.id==='pogo'&&po){applyProgOpt();return}
  if(t.id==='pomod'){const P=apP(AP());if(P)openProgOpt(P,1);return}
  if(d.pswap){const [i,j]=d.pswap.split(':').map(Number);openPicker({mode:'replace',target:'prog',di:i,idx:j});return}
@@ -2444,6 +2455,7 @@ function sumPush(db){try{const st=progState(),td=today(),m0=dstr(monday(new Date
 
 /* ---------- quoi de neuf : À CHAQUE MODIFICATION DE L'APPLICATION, AJOUTER UNE ENTRÉE EN TÊTE (v croissant, aaaa-mm-jj + lettre) ---------- */
 const NEWS=[
+ {v:'2026-12-29e',d:'29 déc.',t:'Jambes : réparties, une séance ou aucune',p:['Dans les réglages d\'un programme de musculation, nouvelle option Jambes : réparties (comme prévu), une seule séance jambes dans la semaine, ou aucune (tout pour le haut du corps).','Le programme est recomposé en fonction, quel que soit le nombre de séances choisi.']},
  {v:'2026-12-29d',d:'29 déc.',t:'Programmes modifiables',p:['En commençant un programme de musculation, choisis le nombre de séances par semaine (2 à 6), la durée des séances (30 à 75 min) et le nombre de semaines (4 à 16). Avec un autre nombre de séances, le programme est recomposé pour travailler chaque muscle dans la semaine.','Programme en cours : Détails → Réglages → Modifier. Tu peux aussi remplacer, retirer ou ajouter un exercice dans chaque séance ; les remplacements valent pour tout le programme.','Les préparations sportives (Hyrox, football, ski…) gardent leur calendrier.']},
  {v:'2026-12-29c',d:'29 déc.',t:'Plafond de 20 séries par muscle',p:['À partir de la 2e séance de la semaine (programme ou routine), l\'application compte les séries déjà faites depuis lundi et retire des séries pour qu\'aucun muscle ne dépasse 20 séries dans la semaine.','Les muscles secondaires comptent pour moitié, comme sur la carte des muscles. Le détail des ajustements s\'affiche en haut de la séance.']},
  {v:'2026-12-29b',d:'29 déc.',t:'Correctif iPhone',p:['Le bouton Terminer de la séance passait sous l\'heure et la batterie dans l\'application installée sur iPhone : la barre du haut, les titres et les fenêtres laissent maintenant la place de l\'encoche.','En thème Acier, le titre « Séance en cours » ne déborde plus sur le bouton Terminer.']},
