@@ -482,6 +482,7 @@ html.th-acier .tt{padding-top:calc(28px + env(safe-area-inset-top))}
 .sbox{max-height:calc(100dvh - 12px - env(safe-area-inset-top))}
 .toast{top:calc(14px + env(safe-area-inset-top))}
 .shh{grid-template-columns:auto minmax(0,1fr) auto;gap:8px}.shh>:last-child{display:flex;justify-content:flex-end}
+.pedit{margin-left:auto;display:flex;align-items:center;gap:2px;flex-shrink:0}.pedit .lnk{min-height:0;padding:6px 2px;font-size:13px}.pedit .ic{width:34px;height:34px}
 .shh h2{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 </style>
 <nav class="tabs" id="tabs" aria-label="Onglets"><div>
@@ -1189,6 +1190,10 @@ function pickDone(ids){
  if(pk.target==='routine'&&bd){
   if(pk.mode==='replace'){const s=newEntry(ids[0],pk.idx);bd.ex[pk.idx]={...bd.ex[pk.idx],id:ids[0],reps:s.reps}}
   else ids.forEach(id=>{const s=newEntry(id,bd.ex.length);bd.ex.push({id,sets:s.sets,reps:s.reps,rest:s.rest})})}
+ if(pk.target==='prog'){const ap=AP(),dd=ap&&ap.days[pk.di];if(dd){const o=ap.opt={...(ap.opt||{})};
+  if(pk.mode==='replace'){const old=dd.ex[pk.idx]&&dd.ex[pk.idx].id,nid=ids[0];if(old&&nid&&old!==nid){const sw={...(o.swap||{})};for(const k in sw)if(sw[k]===old)sw[k]=nid;sw[old]=nid;o.swap=sw;for(const x of ap.days)for(const e of x.ex)if(e.id===old)e.id=nid}}
+  else{const add={...(o.add||{})};const L=[...(add[dd.name]||[])];for(const id of ids){if(dd.ex.some(e=>e.id===id))continue;const sc=scheme(XI[id],dd.ex.length,ap.g1||prof().goal,prof().lvl);const e={id,sets:sc.sets,reps:sc.reps,rest:sc.rest};dd.ex.push({...e,u:1});L.push(e)}add[dd.name]=L;o.add=add}
+  saveProfile({...prof(),prog:ap})}closeSheet(1);sheet(progvHTML(),1);return}
  closeSheet(1);show();
 }
 
@@ -1725,7 +1730,7 @@ function startW(name,ex,rid,skip,keepProg){
 function realStart(name,ex,rid,adj){
  const np=nextProg;nextProg=null;if(np&&np.adj&&(!adj||np.adj.k<adj.k||np.adj.sets))adj={...(adj||{}),...np.adj,why:(adj&&adj.why?adj.why+' ':'')+np.adj.why};
  const dl=deloadOn();if(dl)adj={k:.85,sets:.6,why:'Semaine allégée en cours : moins de séries et charges −15 %.'};
- cur={name,rid:rid||null,prog:np?{uid:np.uid,wk:np.wk,di:np.di}:null,start:Date.now(),adj:adj&&(adj.k<1||adj.sets||adj.light)?adj:(adj&&adj.why?{k:1,why:adj.why}:null),ex:(ex||[]).filter(e=>XI[e.id]).map(e=>{let n=Math.min(12,Math.max(1,+e.sets||3));if(adj&&adj.sets)n=Math.max(2,Math.round(n*adj.sets));else if(adj&&adj.light)n=Math.max(2,n-1);
+ cur={name,rid:rid||null,prog:np?{uid:np.uid,wk:np.wk,di:np.di,...(np.v?{v:np.v}:{})}:null,start:Date.now(),adj:adj&&(adj.k<1||adj.sets||adj.light)?adj:(adj&&adj.why?{k:1,why:adj.why}:null),ex:(ex||[]).filter(e=>XI[e.id]).map(e=>{let n=Math.min(12,Math.max(1,+e.sets||3));if(adj&&adj.sets)n=Math.max(2,Math.round(n*adj.sets));else if(adj&&adj.light)n=Math.max(2,n-1);
   return {id:e.id,reps:String(e.reps||'10'),rest:+e.rest||0,...(e.ez?{ez:e.ez}:{}),...(e.pct?{pct:e.pct,pctl:e.pctl}:{}),...(e.cue?{cue:e.cue}:{}),...(e.kgx?{kgx:e.kgx}:{}),sets:Array.from({length:n},()=>({kg:'',r:'',d:0}))}})};
  if(pastCtx){cur.past=pastCtx;pastCtx=null;cur.adj=null}
  const la=cur.past?[]:legAlerts();if(la.length&&legHeavy(cur.ex)){let k=0;for(const e of cur.ex)if(isLeg(e.id)&&e.sets.length>2){e.sets.pop();k++}if(k){const w=`${la.join(' · ')} : une série de moins sur les exercices de jambes pour garder de la fraîcheur.`;cur.adj=cur.adj?{...cur.adj,why:(cur.adj.why?cur.adj.why+' ':'')+w}:{k:1,why:w}}}
@@ -1959,17 +1964,36 @@ PROGS.push(
  {id:'ski',cat:'sport',n:'Préparation ski',d:'6 semaines avant la saison : cuisses endurantes, genoux stables, gainage et réactivité.',days:['s1','s2','s1'],x:1,w:6,lvl:'deb',goal:'end'});
 const PH=[{n:'Accumulation',rir:'3 répétitions en réserve',k:1,sets:1},{n:'Progression',rir:'2 répétitions en réserve',k:1,sets:1},{n:'Intensification',rir:'1 répétition en réserve',k:1,sets:1},{n:'Semaine allégée',rir:'charges −15 %, moins de séries',k:.85,sets:.6,dl:1}];
 const phase=w=>PH[(w-1)%4];
-function buildProg(P){const pf=prof();const eq=P.home?pf.eq.filter(e=>['halteres','elastique','kettlebell'].includes(e)):pf.eq;const pp={...pf,eq,goal:P.goal,lvl:pf.lvl||P.lvl};
+/* réglages d'un programme de musculation : séances par semaine (découpage recomposé), durée visée, semaines, exercices remplacés / retirés / ajoutés */
+const SPLITS={2:['fa','fb'],3:['fa','fb','fc'],4:['ua','la','ub','lb'],5:['ua','la','pu','pl','lg'],6:['pu','pl','lg','pu','pl','lg']};
+const PALT={force3:['sa','sb'],home3:['ma','mb'],cut4:['ca','cb']};
+const DPWS=P=>P.id==='force3'?[2,3,4]:PALT[P.id]?[2,3,4,5]:[2,3,4,5,6];
+const daysFor=(P,n)=>{if(!n||n===P.days.length)return P.days;const a=PALT[P.id];if(a)return Array.from({length:n},(_,i)=>a[i%2]);return SPLITS[n]||P.days};
+const PXTRA={fa:['calf','tri','bi'],fb:['calf','bi','glute'],fc:['tri','bi','shoulder'],ua:['chestiso','rear','shoulder'],ub:['chestiso','rear','bi:1'],la:['glute','quad','calf:1'],lb:['ham','calf:1','core:1'],pu:['chestiso:1','shoulder:1','tri:2'],pl:['rear:1','vpull:1','bi:2'],lg:['glute','calf:1','ham:1'],sa:['hpull','core','bi'],sb:['vpull','core','tri'],ma:['core:1','vpush','lunge'],mb:['glute','hpull','core:1'],ca:['lunge','core:1','glute'],cb:['glute','core:1','hpull']};
+const isMuscuP=P=>!!P&&(P.cat||'muscu')==='muscu'&&!P.x&&!P.wk;
+const apP=ap=>ap&&PROGS.find(p=>p.id===ap.id);
+/* ajuste une séance à la durée visée (estMin) : retire les derniers exercices (au moins 3), puis des séries ; ajoute des exercices d'appoint puis des séries s'il reste du temps */
+function fitDur(ex,extra,dur){let out=ex.map(e=>({...e}));const lim=dur+3;
+ for(let j=out.length-1;out.length>3&&estMin(out)>lim&&j>=0;j--)if(!out[j].u)out.splice(j,1);
+ for(let g=0;g<20&&estMin(out)>lim;g++){const e=[...out].reverse().find(e=>!e.u&&e.sets>(XI[e.id]&&XI[e.id].t==='poly'?3:2));if(!e)break;e.sets--}
+ for(const e of extra)if(estMin([...out,e])<=lim)out.push({...e});
+ for(let g=0;g<12&&estMin(out)<dur-8;g++){const c=out.filter(e=>e.sets<5);if(!c.length)break;const e=c.sort((a,b)=>a.sets-b.sets)[0];if(estMin([...out.filter(x=>x!==e),{...e,sets:e.sets+1}])>lim)break;e.sets++}
+ return out}
+function buildProg(P,opt){const pf=prof();const o=opt||{};const eq=P.home?pf.eq.filter(e=>['halteres','elastique','kettlebell'].includes(e)):pf.eq;const pp={...pf,eq,goal:P.goal,lvl:pf.lvl||P.lvl};
  const pick=(ids)=>{const ok=ids.filter(id=>XI[id]&&has(XI[id],pp.eq));const safe=ok.filter(id=>!sens(XI[id],pp).length&&like(pp,XI[id])>=0);return (safe[0]||ok[0]||null)};
  if(P.wk)return {uid:'p'+Date.now(),id:P.id,n:P.n,w:P.w,start:today(),wk:1,days:HXN.map((n,di)=>({name:n,ex:hxDay(1,di)}))};
  if(P.x){const days=P.days.map((k,di)=>{const [name,items]=PXD[k];const rep=P.days.slice(0,di).filter(x=>x===k).length;const ex=[];for(const [ids,sets,reps,rest] of items){const id=pick(ids);if(id&&!exclOf(pf).some(k=>EXM[k].includes(XI[id].m)))ex.push({id,sets,reps,rest})}return {name:name+(rep?' '+(rep+1):''),ex}});const kept=days.filter(d=>d.ex.length>=2);return {uid:'p'+Date.now(),id:P.id,n:P.n,w:P.w,start:today(),days:kept.length?kept:days,excl:exclOf(pf)}}
  const secs=GLS(pf).length>1?GLS(pf).filter(g=>g!==P.goal).slice(0,3):[];
- const dk0=P.days.filter(k=>!adjSlots(pf,PDAY[k][1]).drop),DK=dk0.length?dk0:P.days;
+ const PD=daysFor(P,o.dpw),dk0=PD.filter(k=>!adjSlots(pf,PDAY[k][1]).drop),DK=dk0.length?dk0:PD;
  const days=DK.map((k,di)=>{const name=PDAY[k][0],slots=adjSlots(pf,PDAY[k][1]).slots;const used=new Set(),ex=[];const rep=DK.slice(0,di).filter(x=>x===k).length;
-  for(const sp of slots){const [slot,o]=sp.split(':');const av=cands(slot,pp,used);if(!av.length)continue;const id=av[((+o||0)+rep)%av.length];used.add(id);const i=ex.length;ex.push({id,...scheme(XI[id],i,P.goal,pp.lvl,secs[0]),...(secs.length&&!(i<2&&XI[id].t==='poly')?{acc:1}:{})})}
+  const dn=name+(rep?' '+(rep+1):''),rm=o.rm||[],extra=[];
+  const one=(sp,into)=>{const [slot,off]=sp.split(':');const av=cands(slot,pp,used);if(!av.length)return;let id=av[((+off||0)+rep)%av.length];const sw=o.swap&&o.swap[id];if(sw&&XI[sw]&&!used.has(sw))id=sw;used.add(id);if(rm.includes(dn+'|'+id))return;const i=ex.length+into.length*(into===extra?1:0);into.push({id,...scheme(XI[id],i,P.goal,pp.lvl,secs[0]),...(secs.length&&!(i<2&&XI[id].t==='poly')?{acc:1}:{})})};
+  for(const sp of slots)one(sp,ex);
   if(P.goal==='force')ex.forEach((e,i)=>{if(i<3&&XI[e.id].t==='poly'){e.sets=5;e.reps='5';e.rest=180;delete e.acc}});
-  return {name:name+(rep?' '+(rep+1):''),ex}});
- return {uid:'p'+Date.now(),id:P.id,n:P.n,w:P.w,start:today(),days,g1:P.goal,secs,excl:exclOf(pf)}}
+  for(const a of (o.add&&o.add[dn])||[])if(XI[a.id]&&!ex.some(e=>e.id===a.id)){ex.push({...a,u:1});used.add(a.id)}
+  if(o.dur){for(const sp of PXTRA[k]||[])one(sp,extra);return {name:dn,ex:fitDur(ex,extra,o.dur)}}
+  return {name:dn,ex}});
+ return {uid:'p'+Date.now(),id:P.id,n:P.n,w:o.w||P.w,start:today(),days,g1:P.goal,secs,excl:exclOf(pf),...(o.dpw||o.dur||o.w||o.swap||o.rm||o.add?{opt:o}:{})}}
 /* objectif d'assistance de la semaine : blocs de semaines égaux */
 const blockG=(ap,wk)=>{const s=ap&&ap.secs||[];if(!s.length)return '';const L=Math.ceil(ap.w/s.length);return s[Math.min(s.length-1,Math.floor((wk-1)/L))]};
 
@@ -2020,7 +2044,9 @@ function prog(e){const r=progBase(e);let tip=r.tip,kg=r.kg;if(e.pct||e.kgx)tip=t
 const progEx=(ap,d,wk)=>{if(ap.wk){const di=ap.days.indexOf(d);return hxDay(wk,di>=0?di:0)}const g=blockG(ap,wk);if(!g||!ap.secs||ap.secs.length<2)return d.ex;const lvl=prof().lvl;return d.ex.map(e=>e.acc&&XI[e.id]?{...e,...scheme(XI[e.id],9,ap.g1,lvl,g)}:e)};
 const AP=()=>prof().prog||null;
 function progState(){const ap=AP();if(!ap)return null;const done=S.sessions.filter(s=>s.prog&&s.prog.uid===ap.uid);const per=ap.days.length;const n=done.length;
- const wk=Math.floor(n/per)+1;const dw=new Set(done.filter(s=>s.prog.wk===Math.min(wk,ap.w)).map(s=>s.prog.di));let di=n%per;for(let i=0;i<per;i++)if(!dw.has(i)){di=i;break}return {ap,done,n,per,wk:Math.min(wk,ap.w),di,dw,finished:n>=per*ap.w}}
+ /* v : version des réglages ; wk0 : semaines déjà faites avant la dernière modification */
+ const v=ap.v||0,w0=ap.wk0||0,dn=done.filter(s=>(s.prog.v||0)===v),m=dn.length+(ap.pre||0);
+ const wk=w0+Math.floor(m/per)+1;const dw=new Set(dn.filter(s=>s.prog.wk===Math.min(wk,ap.w)).map(s=>s.prog.di));if(ap.pre&&wk===w0+1)for(let i=0;i<ap.pre;i++)dw.add(i);let di=m%per;for(let i=0;i<per;i++)if(!dw.has(i)){di=i;break}return {ap,done,n,per,wk:Math.min(wk,ap.w),di,dw,inWk:Math.max(0,m-(wk-1-w0)*per),finished:w0+m/per>=ap.w}}
 function progCard(){const st=progState();
  if(!st)return `<div class="sh"><h2>Programmes</h2><button class="lnk" id="progs">Voir tout</button></div><div class="card cta"><div><h3>Suis un programme sur plusieurs semaines</h3><p>Progression planifiée, semaine allégée incluse, séance du jour toute prête.</p></div><button class="btn s" id="progs2">Choisir</button></div>`;
  const {ap,wk,di,per,n,finished}=st;const ph=phaseA(ap,wk),day=ap.days[di];
@@ -2031,17 +2057,43 @@ function progCard(){const st=progState();
 const effDays=P=>{const pf=prof();if(!exclOf(pf).length||P.x)return P.days.length;const n=P.days.filter(k=>!adjSlots(pf,PDAY[k][1]).drop).length;return n||P.days.length};
 function progsHTML(){const ap=AP();return shh('Programmes','',closeX(1))+`<div class="sec"><p class="mut sm" style="margin-top:0">Chaque programme alterne 3 semaines de progression et 1 semaine allégée. Les exercices sont choisis selon ton matériel, tes préférences et tes zones sensibles.</p></div><div class="sec"><h3>Exclure</h3>${exclChips(prof())}<p class="mut sm">${exclOf(prof()).length?'Les exercices de ces zones sont retirés et remplacés par d\'autres ; les jours qui leur étaient consacrés sont supprimés. S\'applique aux programmes que tu commences ou recommences, et à la séance conseillée.':'Par exemple le bas du corps si tes jambes travaillent déjà ailleurs (foot, course…).'}</p></div>`+
  [['muscu','Musculation'],['sport','Préparation sportive']].map(([cat,lab])=>`<div class="sec"><h3 style="font-size:16px;color:var(--ink)">${lab}</h3></div>`+PROGS.filter(P=>(P.cat||'muscu')===cat).map(P=>`<div class="sec"><div class="card"><div class="rh"><h3>${esc(P.n)}</h3><span class="mut sm">${effDays(P)} j/sem · ${P.w} sem.</span></div><p class="mut sm" style="margin:6px 0 10px">${esc(P.d)}</p><p class="sm" style="margin:0 0 10px">Niveau conseillé : ${LVL[P.lvl]} · ${effDays(P)} séance${effDays(P)>1?'s':''} par semaine${exclOf(prof()).length&&effDays(P)<P.days.length?' (au lieu de '+P.days.length+')':''}${P.eq?' · demande une barre':''}</p><button class="btn ${ap&&ap.id===P.id?'gh':''} full" data-pstart="${P.id}">${ap&&ap.id===P.id?'Recommencer':'Commencer'}</button></div></div>`).join('')).join('')+'<div style="height:16px"></div>'}
-function progvHTML(){const st=progState();if(!st)return '';const {ap,wk,di}=st;return shh(esc(ap.n),'',closeX(1))+
- `<div class="sec"><p class="mut sm" style="margin-top:0">Commencé le ${dlabel(ap.start)} · semaine ${wk}/${ap.w}${ap.excl&&ap.excl.length?' · sans '+ap.excl.map(k=>EXL[k].toLowerCase()).join(', '):''}</p>${Array.from({length:ap.w},(_,i)=>{const p=phaseA(ap,i+1);return `<div class="rec"><span>Semaine ${i+1} · ${p.n}${blockG(ap,i+1)?`<br><small class="mut">Assistance : ${GOALS[blockG(ap,i+1)].n}</small>`:''}</span><b style="text-align:right;max-width:52%;white-space:normal" class="${i+1===wk?'acc':i+1<wk?'mut':''}">${i+1<wk?'faite':i+1===wk?'en cours':p.rir}</b></div>`}).join('')}</div>`+
- ap.days.map((d,i)=>`<div class="sec"><div class="card"><h3>Séance ${i+1} : ${esc(d.name)}${i===di?' <span class="tag a">prochaine</span>':''}</h3>${progEx(ap,d,wk).map(e=>`<div class="ar">${th(e.id)}<span><button class="exn" data-ex="${esc(e.id)}" style="font-size:15px;padding:0">${esc(xn(e.id))}</button><br><small class="mut">${e.sets} × ${esc(e.reps)} · repos ${rlab(e.rest)}</small></span></div>`).join('')}<button class="btn gh full" data-pday="${i}" style="margin-top:10px">Faire cette séance maintenant</button></div></div>`).join('')+
+function progvHTML(){const st=progState();if(!st)return '';const {ap,wk,di}=st;const ed=isMuscuP(apP(ap));return shh(esc(ap.n),'',closeX(1))+
+ `<div class="sec"><p class="mut sm" style="margin-top:0">Commencé le ${dlabel(ap.start)} · semaine ${wk}/${ap.w}${ap.excl&&ap.excl.length?' · sans '+ap.excl.map(k=>EXL[k].toLowerCase()).join(', '):''}</p>${ed?`<div class="card" style="margin-bottom:12px"><div class="rh"><div><h3>Réglages</h3><span class="mut sm">${optTxt(ap)}</span></div><button class="btn s" id="pomod">Modifier</button></div></div>`:''}${Array.from({length:ap.w},(_,i)=>{const p=phaseA(ap,i+1);return `<div class="rec"><span>Semaine ${i+1} · ${p.n}${blockG(ap,i+1)?`<br><small class="mut">Assistance : ${GOALS[blockG(ap,i+1)].n}</small>`:''}</span><b style="text-align:right;max-width:52%;white-space:normal" class="${i+1===wk?'acc':i+1<wk?'mut':''}">${i+1<wk?'faite':i+1===wk?'en cours':p.rir}</b></div>`}).join('')}</div>`+
+ ap.days.map((d,i)=>`<div class="sec"><div class="card"><h3>Séance ${i+1} : ${esc(d.name)}${i===di?' <span class="tag a">prochaine</span>':''}</h3>${progEx(ap,d,wk).map((e,j)=>`<div class="ar">${th(e.id)}<span><button class="exn" data-ex="${esc(e.id)}" style="font-size:15px;padding:0">${esc(xn(e.id))}</button><br><small class="mut">${e.sets} × ${esc(e.reps)} · repos ${rlab(e.rest)}</small></span>${ed?`<span class="pedit"><button class="lnk" data-pswap="${i}:${j}" aria-label="Remplacer ${esc(xn(e.id))}">Remplacer</button><button class="ic" data-prm="${i}:${j}" aria-label="Retirer ${esc(xn(e.id))}">${I.x}</button></span>`:''}</div>`).join('')}${ed?`<button class="lnk" data-padd="${i}" style="margin-top:6px">+ Ajouter un exercice</button>`:''}<button class="btn gh full" data-pday="${i}" style="margin-top:10px">Faire cette séance maintenant</button></div></div>`).join('')+
  `<div class="acts"><button class="btn dg full" id="pstop">Arrêter le programme</button></div>`}
+let po=null;
+const optTxt=ap=>{const o=ap.opt||{};return `${ap.days.length} séance${ap.days.length>1?'s':''} par semaine · ${o.dur?'environ '+o.dur+' min':'durée d\'origine'} · ${ap.w} semaines`};
+function progOptHTML(){const P=PROGS.find(p=>p.id===po.pid);if(!P)return '';const st=po.edit?progState():null;
+ const o={...(po.base||{}),dpw:po.dpw,dur:po.dur,w:po.w},pv=buildProg(P,o);
+ const ch=(k,opts,v,dis)=>`<div class="chips">${opts.map(([val,lab])=>`<button class="chip" data-po="${k}" data-v="${val}" aria-pressed="${String(v)===String(val)}"${dis&&dis(val)?' disabled':''}>${lab}</button>`).join('')}</div>`;
+ return shh(po.edit?'Réglages du programme':esc(P.n),`<button class="lnk" data-close="2">Annuler</button>`,'')+`
+ <div class="sec"><p class="mut sm" style="margin-top:0">${po.edit?`${esc(P.n)} · semaine ${st?st.wk:1}. Les nouveaux réglages s'appliquent dès la prochaine séance ; tes séances déjà faites sont gardées.`:esc(P.d)}</p></div>
+ <div class="sec"><h3>Séances par semaine</h3>${ch('dpw',DPWS(P).map(n=>[n,String(n)]),po.dpw)}<p class="mut sm" style="margin:6px 0 0">${po.dpw!==P.days.length&&!PALT[P.id]?'Séances recomposées pour que chaque muscle soit travaillé dans la semaine.':'Découpage d\'origine du programme.'}</p></div>
+ <div class="sec"><h3>Durée des séances</h3>${ch('dur',[[0,'Comme prévu'],[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75 min']],po.dur)}</div>
+ <div class="sec"><h3>Nombre de semaines</h3>${ch('w',[4,6,8,10,12,16].map(n=>[n,String(n)]),po.w,v=>st&&v<st.wk)}<p class="mut sm" style="margin:6px 0 0">Une semaine allégée toutes les 4 semaines.</p></div>
+ <div class="sec"><h3>Aperçu</h3>${pv.days.map(d=>`<div class="rec" style="display:block"><b>${esc(d.name)}</b> <span class="mut sm">· ${d.ex.length} exercices · environ ${estMin(d.ex)} min</span><br><small class="mut">${d.ex.map(e=>esc(xn(e.id))).join(', ')}</small></div>`).join('')}</div>
+ ${po.edit&&po.base&&(po.base.swap||po.base.rm||po.base.add)?'<div class="sec"><p class="mut sm" style="margin:0">Tes exercices remplacés et retirés sont gardés. Ceux que tu as ajoutés restent sur les séances qui gardent le même nom.</p></div>':''}
+ <div class="acts"><button class="btn full" id="pogo">${po.edit?'Appliquer':'Commencer le programme'}</button></div>`}
+function openProgOpt(P,edit){const ap=AP(),same=ap&&ap.id===P.id,o=same&&ap.opt||{};
+ po={pid:P.id,edit:!!edit,base:same?o:{},dpw:edit&&same?ap.days.length:(o.dpw||P.days.length),dur:o.dur||0,w:edit&&same?ap.w:(o.w||P.w)};sheet(progOptHTML(),2)}
+function applyProgOpt(){const P=PROGS.find(p=>p.id===po.pid);if(!P)return;const old=AP();
+ const o={...(po.base||{}),dpw:po.dpw===P.days.length?0:po.dpw,dur:po.dur||0,w:po.w===P.w?0:po.w};for(const k of ['dpw','dur','w'])if(!o[k])delete o[k];
+ const nap=buildProg(P,o);if(!Object.keys(o).length)delete nap.opt;
+ if(po.edit&&old&&old.id===P.id){const st=progState();nap.uid=old.uid;nap.start=old.start;nap.v=(old.v||0)+1;nap.wk0=st?st.wk-1:0;const pre=st?Math.min(st.inWk,nap.days.length-1):0;if(pre)nap.pre=pre}
+ saveProfile({...prof(),prog:nap});closeSheet(2);closeSheet(1);tab='seance';scr=null;show();toast(po.edit?'Programme modifié':'Programme « '+P.n+' » commencé');po=null}
 let nextProg=null;
 function startProgDay(i){const st=progState();if(!st)return;const {ap,wk}=st;const ph=phaseA(ap,wk),d=ap.days[i];
- nextProg={uid:ap.uid,wk,di:i,adj:ap.wk?{k:1,why:`Semaine ${wk}/12 · ${ph.n}${ph.dl?' : volume réduit, ne cherche pas à compenser':''}. Repères indicatifs, ajuste selon ta forme du jour.`}:ph.dl?{k:ph.k,sets:ph.sets,why:`Semaine ${wk} du programme : semaine allégée (charges −15 %, moins de séries).`}:{k:1,why:`Semaine ${wk} · ${ph.n} : vise ${ph.rir}.`}};closeSheet(1);startW(d.name,progEx(ap,d,wk),null,false,true)}
+ nextProg={uid:ap.uid,wk,di:i,...(ap.v?{v:ap.v}:{}),adj:ap.wk?{k:1,why:`Semaine ${wk}/12 · ${ph.n}${ph.dl?' : volume réduit, ne cherche pas à compenser':''}. Repères indicatifs, ajuste selon ta forme du jour.`}:ph.dl?{k:ph.k,sets:ph.sets,why:`Semaine ${wk} du programme : semaine allégée (charges −15 %, moins de séries).`}:{k:1,why:`Semaine ${wk} · ${ph.n} : vise ${ph.rir}.`}};closeSheet(1);startW(d.name,progEx(ap,d,wk),null,false,true)}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
  if(t.id==='progs'||t.id==='progs2'){sheet(progsHTML(),1);return}
  if(t.id==='progv'){sheet(progvHTML(),1);return}
- if(d.pstart){const P=PROGS.find(p=>p.id===d.pstart);if(!P)return;if(P.eq&&!P.eq.every(q=>prof().eq.includes(q))){toast('Ce programme demande une barre : ajoute-la dans ton matériel.');return}saveProfile({...prof(),prog:buildProg(P)});closeSheet(1);tab='seance';scr=null;show();toast('Programme « '+P.n+' » commencé');return}
+ if(d.po&&po){po[d.po]=+d.v;sheet(progOptHTML(),2);return}
+ if(t.id==='pogo'&&po){applyProgOpt();return}
+ if(t.id==='pomod'){const P=apP(AP());if(P)openProgOpt(P,1);return}
+ if(d.pswap){const [i,j]=d.pswap.split(':').map(Number);openPicker({mode:'replace',target:'prog',di:i,idx:j});return}
+ if(d.padd){openPicker({mode:'add',target:'prog',di:+d.padd});return}
+ if(d.prm){const ap=AP();const [i,j]=d.prm.split(':').map(Number);const dd=ap&&ap.days[i];if(!dd||dd.ex.length<=1){toast('Garde au moins un exercice dans la séance.');return}const id=dd.ex[j].id;dd.ex.splice(j,1);const o=ap.opt={...(ap.opt||{})};o.rm=[...new Set([...(o.rm||[]),dd.name+'|'+id])];if(o.add&&o.add[dd.name])o.add={...o.add,[dd.name]:o.add[dd.name].filter(a=>a.id!==id)};saveProfile({...prof(),prog:ap});sheet(progvHTML(),1);toast(xn(id)+' retiré de « '+dd.name+' »');return}
+ if(d.pstart){const P=PROGS.find(p=>p.id===d.pstart);if(!P)return;if(P.eq&&!P.eq.every(q=>prof().eq.includes(q))){toast('Ce programme demande une barre : ajoute-la dans ton matériel.');return}if(isMuscuP(P)){openProgOpt(P,0);return}saveProfile({...prof(),prog:buildProg(P)});closeSheet(1);tab='seance';scr=null;show();toast('Programme « '+P.n+' » commencé');return}
  if(t.id==='proggo'){const st=progState();if(st)startProgDay(st.di);return}
  if(d.pday!==undefined){startProgDay(+d.pday);return}
  if(t.id==='pstop'){if(d.arm){const pf={...prof()};delete pf.prog;saveProfile(pf);closeSheet(1);show();toast('Programme arrêté')}else{d.arm=1;t.textContent='Confirmer : arrêter le programme'}return}
@@ -2392,6 +2444,7 @@ function sumPush(db){try{const st=progState(),td=today(),m0=dstr(monday(new Date
 
 /* ---------- quoi de neuf : À CHAQUE MODIFICATION DE L'APPLICATION, AJOUTER UNE ENTRÉE EN TÊTE (v croissant, aaaa-mm-jj + lettre) ---------- */
 const NEWS=[
+ {v:'2026-12-29d',d:'29 déc.',t:'Programmes modifiables',p:['En commençant un programme de musculation, choisis le nombre de séances par semaine (2 à 6), la durée des séances (30 à 75 min) et le nombre de semaines (4 à 16). Avec un autre nombre de séances, le programme est recomposé pour travailler chaque muscle dans la semaine.','Programme en cours : Détails → Réglages → Modifier. Tu peux aussi remplacer, retirer ou ajouter un exercice dans chaque séance ; les remplacements valent pour tout le programme.','Les préparations sportives (Hyrox, football, ski…) gardent leur calendrier.']},
  {v:'2026-12-29c',d:'29 déc.',t:'Plafond de 20 séries par muscle',p:['À partir de la 2e séance de la semaine (programme ou routine), l\'application compte les séries déjà faites depuis lundi et retire des séries pour qu\'aucun muscle ne dépasse 20 séries dans la semaine.','Les muscles secondaires comptent pour moitié, comme sur la carte des muscles. Le détail des ajustements s\'affiche en haut de la séance.']},
  {v:'2026-12-29b',d:'29 déc.',t:'Correctif iPhone',p:['Le bouton Terminer de la séance passait sous l\'heure et la batterie dans l\'application installée sur iPhone : la barre du haut, les titres et les fenêtres laissent maintenant la place de l\'encoche.','En thème Acier, le titre « Séance en cours » ne déborde plus sur le bouton Terminer.']},
  {v:'2026-12-29a',d:'29 déc.',t:'Extension triceps alternée',p:['Nouvelle machine : extension triceps alternée (Alternate Arm Extension), assis, bras sur les coussins, un bras après l\'autre ou les deux ensemble.','Tape « alternate » ou « alternée » dans la recherche.']},
