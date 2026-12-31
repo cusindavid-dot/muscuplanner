@@ -724,6 +724,7 @@ const BASE=[
  {id:'sdt_jambes_tendues',n:'Soulevé de terre jambes tendues',m:'ischios',s:'Fessiers, lombaires',eq:['barre'],p:'hinge',pr:'bar',t:'poly',l:2,c:['Barre devant les cuisses, genoux presque tendus.','Descends en reculant les hanches, dos plat.','Remonte quand les ischios sont bien étirés.'],e:'Arrondir le dos pour descendre plus bas.'},
  {id:'sdt_kb',n:'Soulevé de terre kettlebell',m:'fessiers',s:'Ischios, dos',eq:['kettlebell'],p:'deadlift',pr:'kb',t:'poly',l:1,c:['Kettlebell entre les pieds.','Dos plat, saisis la poignée en reculant les hanches.','Monte en poussant le sol, serre les fessiers en haut.'],e:'Tirer avec les bras.'},
  {id:'leg_curl_allonge',n:'Leg curl allongé',m:'ischios',s:'Mollets',eq:['machine'],p:'prone',pr:'pad',ov:{a:{to:-90,th:-90,sh:-90,ua:-90,fa:-90},b:{to:-90,th:-90,sh:-180,ua:-90,fa:-90}},t:'iso',l:1,c:['Allongé sur le ventre, coussin au-dessus des talons.','Ramène les talons vers les fesses.','Redescends lentement.'],e:'Décoller les hanches du banc.'},
+ {id:'leg_curl_debout',n:'Leg curl debout (unilatéral)',m:'ischios',s:'Mollets',eq:['machine'],p:'stand1',one:1,k:'standing leg curl debout une jambe unilateral ischio',ov:{a:{to:14,ua:160,fa:120,th2:4,sh2:4,ft2:90},b:{to:14,ua:160,fa:120,th2:10,sh2:118,ft2:200}},t:'iso',l:1,c:['Debout, buste contre l\'appui, mains sur les poignées.','Coussin juste au-dessus du talon, genou aligné avec l\'axe de la machine.','Ramène le talon vers la fesse sans avancer la hanche, puis redescends lentement. Change de jambe.'],e:'Cambrer le dos ou avancer la cuisse pour finir le mouvement.'},
  {id:'abduction',n:'Abduction de hanche',m:'fessiers',s:'Moyen fessier',eq:['machine|elastique'],p:'abd',t:'iso',l:1,c:['Machine assise ou élastique autour des genoux.','Écarte les jambes contre la résistance.','Reviens lentement.'],e:'Basculer le buste pour aider.'},
  {id:'adduction',n:'Adduction de hanche',m:'adducteurs',s:'',eq:['machine|elastique'],p:'abd',t:'iso',l:1,c:['Machine assise, coussins à l\'intérieur des genoux.','Rapproche les jambes.','Reviens lentement sans laisser claquer la charge.'],e:'Amplitude trop grande au départ.'},
  {id:'thruster',n:'Thruster',m:'quadriceps',s:'Épaules, cardio',eq:['halteres|barre'],p:'squat',pr:'db',ov:{a:{sh:32,th:-100,to:30,ua:170,fa:-15},b:{sh:0,th:0,to:0,ua:6,fa:2}},t:'poly',l:2,c:['Poids à hauteur des épaules, descends en squat.','Remonte en poussant les poids au-dessus de la tête dans le même élan.','Ramène aux épaules et enchaîne.'],e:'Pousser avec les bras avant d\'avoir fini de monter.'},
@@ -848,7 +849,7 @@ const FIX={
  tirage_horizontal:{xs:'<path d="M198 20V181" class="eq"/>'},
  tirage_vertical:{xs:'<path d="M140 -14V181M100 -12H140" class="eq"/>'},
  tirage_serre:{xs:'<path d="M140 -14V181M100 -12H140" class="eq"/>'},
- leg_ext:{xs:STK},leg_curl:{xs:STK},
+ leg_ext:{xs:STK},leg_curl:{xs:STK},leg_curl_debout:{xs:STK},
  presse:{},
  rowing_halt:{one:1,ov:{a:{ua2:153.5,fa2:153.5},b:{ua2:153.5,fa2:153.5}},xs:'<rect x="128" y="140" width="66" height="7" rx="3" class="eqf" opacity=".6"/><path d="M136 147V181M186 147V181" class="eq" opacity=".6"/>'},
  dc_serre:{},
@@ -868,7 +869,7 @@ const SLOTS={
  vpull:['tractions','tirage_vertical','tractions_supination','rowing_inverse','rowing_halt','rowing_elast','tirage_serre','tractions_assistees','pullover_machine'],
  lunge:['fentes','fentes_pdc','goblet','squat_pdc','squat_bulgare','fentes_arriere','step_up','fentes_marchees'],
  quad:['leg_ext','presse','chaise','fentes_pdc','squat_pdc','hack_squat','step_up','presse_horiz'],
- ham:['leg_curl','sdt_roumain','good_morning','pont','leg_curl_allonge','sdt_jambes_tendues'],
+ ham:['leg_curl','sdt_roumain','good_morning','pont','leg_curl_allonge','sdt_jambes_tendues','leg_curl_debout'],
  glute:['hip_thrust','pont','swing','abduction','step_up','pont_unilat','kickback_machine'],
  calf:['mollets','mollets_assis','mollets_presse'],
  shoulder:['elev_lat','rowing_menton','face_pull','dev_halt','pompes','elev_front','elev_lat_poulie','arnold','elev_lat_machine'],
@@ -2455,6 +2456,7 @@ function sumPush(db){try{const st=progState(),td=today(),m0=dstr(monday(new Date
 
 /* ---------- quoi de neuf : À CHAQUE MODIFICATION DE L'APPLICATION, AJOUTER UNE ENTRÉE EN TÊTE (v croissant, aaaa-mm-jj + lettre) ---------- */
 const NEWS=[
+ {v:'2026-12-31a',d:'31 déc.',t:'Leg curl debout',p:['Nouvel exercice : Leg curl debout (unilatéral), à la machine, dans les ischios.','Proposé aussi dans les programmes et les remplacements d\'exercices d\'ischios.']},
  {v:'2026-12-29e',d:'29 déc.',t:'Jambes : réparties, une séance ou aucune',p:['Dans les réglages d\'un programme de musculation, nouvelle option Jambes : réparties (comme prévu), une seule séance jambes dans la semaine, ou aucune (tout pour le haut du corps).','Le programme est recomposé en fonction, quel que soit le nombre de séances choisi.']},
  {v:'2026-12-29d',d:'29 déc.',t:'Programmes modifiables',p:['En commençant un programme de musculation, choisis le nombre de séances par semaine (2 à 6), la durée des séances (30 à 75 min) et le nombre de semaines (4 à 16). Avec un autre nombre de séances, le programme est recomposé pour travailler chaque muscle dans la semaine.','Programme en cours : Détails → Réglages → Modifier. Tu peux aussi remplacer, retirer ou ajouter un exercice dans chaque séance ; les remplacements valent pour tout le programme.','Les préparations sportives (Hyrox, football, ski…) gardent leur calendrier.']},
  {v:'2026-12-29c',d:'29 déc.',t:'Plafond de 20 séries par muscle',p:['À partir de la 2e séance de la semaine (programme ou routine), l\'application compte les séries déjà faites depuis lundi et retire des séries pour qu\'aucun muscle ne dépasse 20 séries dans la semaine.','Les muscles secondaires comptent pour moitié, comme sur la carte des muscles. Le détail des ajustements s\'affiche en haut de la séance.']},
